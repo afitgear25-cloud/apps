@@ -33,6 +33,7 @@ Deno.serve(async (req) => {
   const password = body.password ? String(body.password) : ''
   const rol = String(body.rol ?? '')
   const equipos = Array.isArray(body.equipos) ? body.equipos.map(String).slice(0, 50) : []
+  const telefono = String(body.telefono ?? '').replace(/[^\d+]/g, '').slice(0, 20)
   const validarDatos = (conPassword: boolean) => {
     if (!/^[a-z0-9._-]{2,40}$/.test(usuario)) return 'El usuario solo puede tener letras, números, punto, guion (2 a 40).'
     if (nombre.length < 2 || nombre.length > 80) return 'Falta el nombre.'
@@ -79,7 +80,7 @@ Deno.serve(async (req) => {
     if (eAuth) return error(eAuth.message.includes('already') ? 'Ese usuario ya existe.' : eAuth.message)
     const { error: ePerfil } = await admin
       .from('perfiles')
-      .update({ usuario, nombre, rol, equipos: rol === 'entrenador' ? equipos : [], activo })
+      .update({ usuario, nombre, rol, equipos: rol === 'entrenador' ? equipos : [], activo, telefono })
       .eq('id', id)
     if (ePerfil) return error(ePerfil.message.includes('duplicate') ? 'Ese usuario ya existe.' : ePerfil.message)
     return responder({ ok: true })
@@ -100,6 +101,7 @@ Deno.serve(async (req) => {
       nombre,
       rol,
       equipos: rol === 'entrenador' ? equipos : [],
+      telefono,
     })
     if (ePerfil) {
       await admin.auth.admin.deleteUser(data.user.id)

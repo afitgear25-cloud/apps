@@ -13,7 +13,7 @@ export const sb: SupabaseClient | null = enNube
   : null
 export const DOMINIO = 'club.local'
 
-export const LISTAS = ['divisiones', 'jugadores', 'asistencias', 'pagos', 'prendas', 'materiales', 'prestamos', 'canchas', 'asignaciones', 'eventos'] as const
+export const LISTAS = ['divisiones', 'jugadores', 'asistencias', 'pagos', 'prendas', 'materiales', 'prestamos', 'canchas', 'asignaciones', 'eventos', 'citaciones', 'respuestas'] as const
 type Lista = (typeof LISTAS)[number]
 
 export type Op =
@@ -77,6 +77,7 @@ const filaPerfil = (f: Record<string, unknown>): Usuario => ({
   equipos: (f.equipos as string[]) ?? [],
   activo: !!f.activo,
   passHash: '',
+  telefono: f.telefono ? String(f.telefono) : '',
 })
 
 async function todas(t: string) {

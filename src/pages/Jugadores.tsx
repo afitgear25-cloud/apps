@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { actualizar, useDB } from '../data/store'
 import type { Jugador } from '../data/types'
-import { aptoVencido, equipoBase, equipos, equiposDeJugador, mesesAdeudados, nombreCompleto, nombreEquipo } from '../data/logic'
+import { aptoVencido, competiciones, equipoBase, equipos, equiposDeJugador, mesesAdeudados, nombreCompleto, nombreEquipo } from '../data/logic'
 import { hoy, mesActual, uid } from '../lib/util'
 import { Boton, Campo, Chip, Foto, FotoInput, Modal, Tarjeta, Titulo, Vacio } from '../components/ui'
 import { bajarPlanillaModelo, leerJugadores } from '../lib/importar'
@@ -85,6 +85,7 @@ export function Jugadores() {
                 <div className="text-xs text-tenue flex flex-wrap gap-1 items-center">
                   {base ? nombreEquipo(db, base) : 'Sin categoría'}
                   {j.equiposExtra.length > 0 && <Chip>+{j.equiposExtra.length} equipo{j.equiposExtra.length > 1 ? 's' : ''}</Chip>}
+                  {(j.competiciones ?? []).map((c) => { const x = competiciones(db).find((y) => y.id === c); return x ? <Chip key={c}>{x.nombre}</Chip> : null })}
                   {aptoVencido(j, f) && <Chip tono="amarillo">Apto</Chip>}
                   {deuda > 0 && <Chip tono="rojo">Debe {deuda}</Chip>}
                 </div>
@@ -168,6 +169,24 @@ export function JugadorForm() {
             )
           })}
         </div>
+      </Tarjeta>
+
+      <Tarjeta className="mb-4">
+        <h2 className="font-bold mb-1">Competiciones</h2>
+        <p className="text-sm text-tenue mb-3">En cuáles está inscripto. Las citaciones de cada competición se arman con estos chicos.</p>
+        {competiciones(db).length ? (
+          <div className="flex flex-wrap gap-1.5">
+            {competiciones(db).filter((c) => c.activa || j.competiciones?.includes(c.id)).map((c) => {
+              const on = (j.competiciones ?? []).includes(c.id)
+              return (
+                <button type="button" key={c.id} onClick={() => set('competiciones', on ? (j.competiciones ?? []).filter((x) => x !== c.id) : [...(j.competiciones ?? []), c.id])}
+                  className={`text-sm px-3 py-2 rounded-lg border font-semibold ${on ? 'bg-rojo border-rojo' : 'border-borde text-tenue'}`}>
+                  {on ? '✓ ' : ''}{c.nombre}
+                </button>
+              )
+            })}
+          </div>
+        ) : <p className="text-sm text-tenue">Todavía no hay competiciones. Se cargan en <Link to="/ajustes" className="underline">Ajustes</Link>.</p>}
       </Tarjeta>
 
       <div className="flex gap-2 sticky bottom-3">

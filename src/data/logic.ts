@@ -1,4 +1,4 @@
-import type { Asignacion, DB, Equipo, Jugador, Usuario } from './types'
+import type { Asignacion, Citacion, DB, Equipo, Jugador, Respuesta, Transporte, Usuario } from './types'
 import { mesActual, rangoMeses } from '../lib/util'
 
 export function equipos(db: DB): Equipo[] {
@@ -89,4 +89,33 @@ export function porcentajeAsistencia(db: DB, equipoId: string, jugadorId?: strin
     }
   }
   return total ? Math.round((presentes / total) * 100) : null
+}
+
+// ---- competiciones y citaciones ----
+export const competiciones = (db: DB, soloActivas = false) =>
+  (db.config.competiciones ?? []).filter((c) => !soloActivas || c.activa)
+
+export const nombreCompeticion = (db: DB, id: string) => competiciones(db).find((c) => c.id === id)?.nombre ?? '(sin competición)'
+
+/** Jugadores del equipo inscriptos en esa competición. */
+export function inscriptos(db: DB, equipoId: string, competicionId: string): Jugador[] {
+  return jugadoresDeEquipo(db, equipoId).filter((j) => (j.competiciones ?? []).includes(competicionId))
+}
+
+export const tituloCitacion = (db: DB, c: Citacion) =>
+  `${nombreEquipo(db, c.equipoId)} · ${nombreCompeticion(db, c.competicionId)} vs ${c.rival || 'a definir'}`
+
+export const respuestaDe = (db: DB, citacionId: string, jugadorId: string): Respuesta | undefined =>
+  db.respuestas.find((r) => r.id === `${citacionId}|${jugadorId}`)
+
+export function resumenRespuestas(db: DB, c: Citacion) {
+  const cuenta: Record<Transporte | 'sin', number> = { micro: 0, propio: 0, no: 0, sin: 0 }
+  for (const j of c.citados) cuenta[respuestaDe(db, c.id, j)?.estado ?? 'sin']++
+  return cuenta
+}
+
+export const TRANSPORTE: Record<Transporte, { texto: string; corto: string; icono: string }> = {
+  micro: { texto: 'Va en el micro del club', corto: 'Micro', icono: '🚌' },
+  propio: { texto: 'Va por su cuenta', corto: 'Por su cuenta', icono: '🚗' },
+  no: { texto: 'No va', corto: 'No va', icono: '❌' },
 }

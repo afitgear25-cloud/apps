@@ -90,11 +90,16 @@ export function crearSeed(): DB {
   juveniles.slice(0, 14).forEach((j) => j.equiposExtra.push(`pri-${j.nacimiento.slice(0, 4)}`))
   const j2007 = jugadores.find((j) => j.nacimiento.startsWith('2007'))
   if (j2007) j2007.equiposExtra.push('juv-2006')
+  // Competiciones: cada chico está inscripto en una (algunos en dos).
+  for (const j of jugadores) {
+    const x = r()
+    j.competiciones = x < 0.4 ? ['afa'] : x < 0.7 ? ['rojo'] : x < 0.9 ? ['negro'] : ['afa', 'rojo']
+  }
 
   const usuarios: Usuario[] = [
     { id: 'u-coord', nombre: 'Coordinación General', usuario: 'coordinador', rol: 'coordinacion', passHash: hashPass('1234'), equipos: [], activo: true },
     { id: 'u-admin', nombre: 'Administración', usuario: 'admin', rol: 'administracion', passHash: hashPass('1234'), equipos: [], activo: true },
-    { id: 'u-e1', nombre: 'Prof. Martín', usuario: 'martin', rol: 'entrenador', passHash: hashPass('1234'), equipos: ['juv-2010', 'juv-2009'], activo: true },
+    { id: 'u-e1', nombre: 'Prof. Martín', usuario: 'martin', rol: 'entrenador', passHash: hashPass('1234'), equipos: ['juv-2010', 'juv-2009'], activo: true, telefono: '1155550001' },
     { id: 'u-e2', nombre: 'Prof. Laura', usuario: 'laura', rol: 'entrenador', passHash: hashPass('1234'), equipos: ['inf-2016', 'inf-2015'], activo: true },
     { id: 'u-e3', nombre: 'Prof. Diego', usuario: 'diego', rol: 'entrenador', passHash: hashPass('1234'), equipos: ['preinf-2019', 'preinf-2018'], activo: true },
   ]
@@ -143,7 +148,16 @@ export function crearSeed(): DB {
 
   return {
     version: 1,
-    config: { clubNombre: 'Club Atlético', temporada },
+    config: {
+      clubNombre: 'Club Atlético',
+      temporada,
+      competiciones: [
+        { id: 'afa', nombre: 'AFA', activa: true },
+        { id: 'rojo', nombre: 'Equipo Rojo', activa: true },
+        { id: 'negro', nombre: 'Equipo Negro', activa: true },
+      ],
+      contacto: { whatsapp: '', direccion: '', instagram: '', facebook: '' },
+    },
     usuarios,
     divisiones: structuredClone(DIVISIONES_INICIALES),
     jugadores,
@@ -180,6 +194,8 @@ export function crearSeed(): DB {
       { id: uid(), fecha: isoFecha(dom), hora: '15:30', horaFin: '17:15', tipo: 'partido', titulo: '', equipos: ['pri-2006'], rival: 'Sportivo Sur', condicion: 'visitante', lugar: 'Cancha de Sportivo Sur', notas: 'Micro sale 13:30' },
       { id: uid(), fecha: isoFecha(sab), hora: '09:30', horaFin: '12:00', tipo: 'torneo', titulo: 'Encuentro de baby fútbol', equipos: ['preinf-2019', 'preinf-2018'], rival: '', condicion: 'local', lugar: 'Canchas de 7', notas: '' },
     ],
+    citaciones: [],
+    respuestas: [],
     registro: [],
   }
 }

@@ -1,13 +1,13 @@
 import type { Rol, Usuario } from '../data/types'
 
 export type Area =
-  | 'tablero' | 'plantel' | 'jugadores' | 'equipo' | 'calendario' | 'calendario-editar' | 'canchas'
+  | 'tablero' | 'plantel' | 'jugadores' | 'equipo' | 'calendario' | 'calendario-editar' | 'citaciones' | 'canchas'
   | 'materiales' | 'materiales-editar' | 'cuotas' | 'ropa' | 'matriculados' | 'exportar' | 'usuarios' | 'ajustes'
 
 const PERMISOS: Record<Rol, Area[]> = {
-  coordinacion: ['tablero', 'plantel', 'jugadores', 'equipo', 'calendario', 'calendario-editar', 'canchas', 'materiales', 'materiales-editar', 'cuotas', 'ropa', 'matriculados', 'exportar', 'usuarios', 'ajustes'],
+  coordinacion: ['tablero', 'plantel', 'jugadores', 'equipo', 'calendario', 'calendario-editar', 'citaciones', 'canchas', 'materiales', 'materiales-editar', 'cuotas', 'ropa', 'matriculados', 'exportar', 'usuarios', 'ajustes'],
   administracion: ['cuotas', 'ropa', 'matriculados', 'exportar'],
-  entrenador: ['equipo', 'calendario', 'canchas', 'materiales'],
+  entrenador: ['equipo', 'calendario', 'citaciones', 'canchas', 'materiales'],
 }
 
 export const puede = (u: Usuario | undefined, a: Area) => !!u && PERMISOS[u.rol].includes(a)
@@ -28,6 +28,7 @@ export const MENU: Record<Rol, { a: string; texto: string }[]> = {
     { a: '/plantel', texto: 'Divisiones' },
     { a: '/jugadores', texto: 'Jugadores' },
     { a: '/calendario', texto: 'Calendario' },
+    { a: '/citaciones', texto: 'Citaciones' },
     { a: '/canchas', texto: 'Canchas' },
     { a: '/materiales', texto: 'Materiales' },
     { a: '/cuotas', texto: 'Cuotas' },
@@ -46,6 +47,7 @@ export const MENU: Record<Rol, { a: string; texto: string }[]> = {
   ],
   entrenador: [
     { a: '/', texto: 'Mis equipos' },
+    { a: '/citaciones', texto: 'Citaciones' },
     { a: '/calendario', texto: 'Calendario' },
     { a: '/canchas', texto: 'Canchas' },
     { a: '/materiales', texto: 'Materiales' },

@@ -8,6 +8,7 @@ export interface Usuario {
   passHash: string
   equipos: string[] // ids de equipos (solo entrenadores)
   activo: boolean
+  telefono?: string // para que las familias le avisen por WhatsApp
 }
 
 export interface Division {
@@ -40,6 +41,7 @@ export interface Jugador {
   activo: boolean
   equipoBase?: string // si se cambia a mano; si no, sale del año de nacimiento
   equiposExtra: string[]
+  competiciones?: string[] // ids de competiciones en las que está inscripto
 }
 
 export type EstadoAsistencia = 'P' | 'A' | 'J'
@@ -132,6 +134,55 @@ export interface Evento {
   notas: string
 }
 
+/** Competición o tira del club (AFA, Equipo Rojo…). El nombre se edita en Ajustes. */
+export interface Competicion {
+  id: string
+  nombre: string
+  activa: boolean
+}
+
+export type Transporte = 'micro' | 'propio' | 'no'
+
+/** Citación a un partido: un equipo (categoría), una competición y la lista de citados. */
+export interface Citacion {
+  id: string
+  equipoId: string
+  competicionId: string
+  fecha: string // YYYY-MM-DD
+  hora: string // hora del partido
+  presentacion: string // hora de presentación ('' si no hay)
+  rival: string
+  condicion: 'local' | 'visitante' | 'neutral'
+  lugar: string
+  micro: boolean
+  microHora: string
+  microLugar: string
+  citados: string[] // ids de jugadores
+  notas: string
+  suspendida?: boolean
+  resultado?: { favor: number; contra: number }
+  por: string
+}
+
+/** Respuesta de una familia (o cargada por el entrenador) a una citación. id = `${citacionId}|${jugadorId}` */
+export interface Respuesta {
+  id: string
+  citacionId: string
+  jugadorId: string
+  equipoId: string
+  estado: Transporte
+  motivo?: string
+  t: string
+  por: 'familia' | string // 'familia' o el nombre de quien la cargó
+}
+
+export interface Contacto {
+  whatsapp?: string
+  direccion?: string
+  instagram?: string
+  facebook?: string
+}
+
 export interface Registro {
   t: string
   usuario: string
@@ -142,6 +193,8 @@ export interface Config {
   clubNombre: string
   escudo?: string
   temporada: number
+  competiciones?: Competicion[]
+  contacto?: Contacto
 }
 
 export interface DB {
@@ -159,5 +212,7 @@ export interface DB {
   canchas: Cancha[]
   asignaciones: Asignacion[]
   eventos: Evento[]
+  citaciones: Citacion[]
+  respuestas: Respuesta[]
   registro: Registro[]
 }

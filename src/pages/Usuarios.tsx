@@ -21,6 +21,7 @@ export function Usuarios() {
                 <div className="font-semibold">{u.nombre} {!u.activo && <Chip>Sin acceso</Chip>}</div>
                 <div className="text-xs text-tenue">usuario: {u.usuario}</div>
                 {rol === 'entrenador' && <div className="text-xs text-tenue mt-1">{u.equipos.length ? u.equipos.map((e) => nombreEquipo(db, e)).join(', ') : 'Sin equipos'}</div>}
+                {rol === 'entrenador' && !u.telefono && <div className="text-xs text-amber-300 mt-1">Falta el teléfono</div>}
               </button>
             ))}
           </div>
@@ -55,6 +56,7 @@ function FormUsuario({ db, inicial, onClose }: { db: DB; inicial: Usuario; onClo
           ))}
         </div>
       </Campo>
+      {u.rol === 'entrenador' && <Campo label="Teléfono / WhatsApp (para que las familias le avisen)"><input inputMode="tel" placeholder="11 5555-5555" value={u.telefono ?? ''} onChange={(e) => set('telefono', e.target.value)} /></Campo>}
       {u.rol === 'entrenador' && (
         <Campo label="Equipos a cargo">
           <div className="flex flex-col gap-2 max-h-52 overflow-y-auto">

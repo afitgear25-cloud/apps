@@ -20,8 +20,15 @@ function vacio(): DB {
     version: 1,
     config: { clubNombre: 'Club', temporada: new Date().getFullYear() },
     usuarios: [], divisiones: [], jugadores: [], asistencias: [], pagos: [], prendas: [], ropa: {},
-    materiales: [], prestamos: [], canchas: [], asignaciones: [], eventos: [], registro: [],
+    materiales: [], prestamos: [], canchas: [], asignaciones: [], eventos: [], citaciones: [], respuestas: [], registro: [],
   }
+}
+
+/** Datos guardados con una versión anterior de la app: agrega las listas nuevas. */
+function completar(d: DB): DB {
+  d.citaciones ??= []
+  d.respuestas ??= []
+  return d
 }
 
 const leer = <T,>(k: string, def: T): T => {
@@ -41,7 +48,7 @@ const escribir = (k: string, v: unknown) => {
   }
 }
 
-let db: DB = leer<DB | null>(KEY, null) ?? (enNube ? vacio() : crearSeed())
+let db: DB = completar(leer<DB | null>(KEY, null) ?? (enNube ? vacio() : crearSeed()))
 let sesion: string | null = leer<string | null>(KEY_SESION, null)
 let cola: Op[] = enNube ? leer<Op[]>(KEY_COLA, []) : []
 let estado = { online: typeof navigator === 'undefined' ? true : navigator.onLine, pendientes: cola.length, error: '', cargando: false }
@@ -250,7 +257,7 @@ export async function guardarUsuario(u: Usuario, pass: string, esNuevo: boolean)
     return null
   }
   const { data, error } = await sb.functions.invoke('usuarios', {
-    body: { accion: esNuevo ? 'crear' : 'editar', id: u.id, usuario: u.usuario, nombre: u.nombre, rol: u.rol, equipos: u.equipos, activo: u.activo, password: pass || undefined },
+    body: { accion: esNuevo ? 'crear' : 'editar', id: u.id, usuario: u.usuario, nombre: u.nombre, rol: u.rol, equipos: u.equipos, activo: u.activo, telefono: u.telefono ?? '', password: pass || undefined },
   })
   if (error) {
     const ctx = (error as { context?: Response }).context
@@ -279,7 +286,7 @@ export async function cambiarMiPassword(pass: string): Promise<string | null> {
 
 // ---- solo modo local ----
 export function reemplazarTodo(nuevo: DB) {
-  db = nuevo
+  db = completar(nuevo)
   guardarLocal()
   avisar()
 }

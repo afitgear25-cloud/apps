@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import { actualizar, enNube, getDB, reemplazarTodo, restaurarEjemplo, useDB } from '../data/store'
 import { subirEscudo } from '../data/nube'
-import type { DB, Division } from '../data/types'
+import type { Competicion, Contacto, DB, Division } from '../data/types'
 import { leerEscudo } from '../lib/images'
 import { descargar } from '../lib/descargar'
-import { hoy, pesos } from '../lib/util'
+import { hoy, pesos, uid } from '../lib/util'
 import { Boton, Campo, Escudo, Tarjeta, Titulo } from '../components/ui'
 
 export function Ajustes() {
@@ -52,6 +52,18 @@ export function Ajustes() {
           <h2 className="font-bold mb-1">Divisiones y categorías</h2>
           <p className="text-sm text-tenue mb-3">Cada año cambian los años de nacimiento: editalos acá al empezar la temporada.</p>
           {[...db.divisiones].sort((a, b) => a.orden - b.orden).map((d) => <FilaDivision key={d.id + d.anios.join()} d={d} />)}
+        </Tarjeta>
+
+        <Tarjeta>
+          <h2 className="font-bold mb-1">Competiciones</h2>
+          <p className="text-sm text-tenue mb-3">Las tiras en las que juega el club (AFA, Equipo Rojo…). En la ficha de cada jugador se marca en cuáles está inscripto, y las citaciones se arman con esos chicos.</p>
+          <Competiciones lista={db.config.competiciones ?? []} />
+        </Tarjeta>
+
+        <Tarjeta>
+          <h2 className="font-bold mb-1">Contacto del club</h2>
+          <p className="text-sm text-tenue mb-3">Se muestra en la app de las familias.</p>
+          <FormContacto inicial={db.config.contacto ?? {}} />
         </Tarjeta>
 
         <Tarjeta>
@@ -113,5 +125,57 @@ function FilaDivision({ d }: { d: Division }) {
         }, `${d.nombre}: años ${lista.join(', ')} · cuota ${pesos(cuota)}`)}>Guardar</Boton>
       </div>
     </div>
+  )
+}
+
+function Competiciones({ lista }: { lista: Competicion[] }) {
+  const [nueva, setNueva] = useState('')
+  const guardar = (nuevaLista: Competicion[], accion: string) => actualizar((d) => { d.config.competiciones = nuevaLista }, accion)
+  const agregar = (nombres: string[]) => {
+    const nuevas = nombres.map((n) => n.trim()).filter((n) => n && !lista.some((c) => c.nombre.toLowerCase() === n.toLowerCase()))
+    if (nuevas.length) guardar([...lista, ...nuevas.map((nombre) => ({ id: uid(), nombre, activa: true }))], `Agregó competición: ${nuevas.join(', ')}`)
+  }
+  return (
+    <>
+      {lista.map((c) => <FilaCompeticion key={c.id} c={c} onGuardar={(x, accion) => guardar(lista.map((y) => (y.id === x.id ? x : y)), accion)} />)}
+      {!lista.length && (
+        <div className="mb-3">
+          <p className="text-sm text-tenue mb-2">Todavía no hay competiciones.</p>
+          <Boton v="oscuro" onClick={() => agregar(['AFA', 'Equipo Rojo', 'Equipo Negro'])}>Cargar AFA, Equipo Rojo y Equipo Negro</Boton>
+        </div>
+      )}
+      <div className="flex gap-2 mt-2">
+        <input value={nueva} placeholder="Nueva competición" onChange={(e) => setNueva(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { agregar([nueva]); setNueva('') } }} />
+        <Boton disabled={!nueva.trim()} onClick={() => { agregar([nueva]); setNueva('') }}>Agregar</Boton>
+      </div>
+    </>
+  )
+}
+
+function FilaCompeticion({ c, onGuardar }: { c: Competicion; onGuardar: (c: Competicion, accion: string) => void }) {
+  const [nombre, setNombre] = useState(c.nombre)
+  return (
+    <div className={`flex gap-2 items-center border-t border-borde py-2 ${c.activa ? '' : 'opacity-60'}`}>
+      <input value={nombre} onChange={(e) => setNombre(e.target.value)} aria-label="Nombre de la competición" />
+      <Boton disabled={!nombre.trim() || nombre.trim() === c.nombre} onClick={() => onGuardar({ ...c, nombre: nombre.trim() }, `Renombró competición ${c.nombre} → ${nombre.trim()}`)}>Guardar</Boton>
+      <Boton v="fantasma" title={c.activa ? 'Deja de aparecer al crear citaciones' : ''} onClick={() => onGuardar({ ...c, activa: !c.activa }, `${c.activa ? 'Desactivó' : 'Activó'} competición ${c.nombre}`)}>{c.activa ? 'Desactivar' : 'Activar'}</Boton>
+    </div>
+  )
+}
+
+function FormContacto({ inicial }: { inicial: Contacto }) {
+  const [c, setC] = useState<Contacto>(inicial)
+  const set = (k: keyof Contacto, v: string) => setC((x) => ({ ...x, [k]: v }))
+  const cambio = JSON.stringify(c) !== JSON.stringify(inicial)
+  return (
+    <>
+      <Campo label="WhatsApp del club"><input inputMode="tel" placeholder="11 5555-5555" value={c.whatsapp ?? ''} onChange={(e) => set('whatsapp', e.target.value)} /></Campo>
+      <Campo label="Dirección"><input placeholder="Calle 123, Localidad" value={c.direccion ?? ''} onChange={(e) => set('direccion', e.target.value)} /></Campo>
+      <div className="grid grid-cols-2 gap-2">
+        <Campo label="Instagram"><input placeholder="@club" value={c.instagram ?? ''} onChange={(e) => set('instagram', e.target.value)} /></Campo>
+        <Campo label="Facebook"><input placeholder="facebook.com/club" value={c.facebook ?? ''} onChange={(e) => set('facebook', e.target.value)} /></Campo>
+      </div>
+      <Boton disabled={!cambio} onClick={() => actualizar((d) => { d.config.contacto = c }, 'Actualizó el contacto del club')}>Guardar contacto</Boton>
+    </>
   )
 }

@@ -1,12 +1,15 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { actualizar, useDB, useUsuario } from '../data/store'
 import type { DB, Evento, TipoEvento } from '../data/types'
 import { equipos, nombreEquipo } from '../data/logic'
-import { puede } from '../lib/permisos'
+import { puede, veEquipo } from '../lib/permisos'
 import { DIAS_CORTO, MESES, fechaLarga, hoy, isoFecha, uid } from '../lib/util'
 import { exportar } from '../lib/excel'
 import { Boton, Campo, Modal, Titulo } from '../components/ui'
 import { FilaEvento, TIPOS, tituloEvento } from '../components/Eventos'
+import { TarjetaCitacion } from './Citaciones'
+import { nombreCompeticion } from '../data/logic'
 
 export function Calendario() {
   const db = useDB()
@@ -18,6 +21,8 @@ export function Calendario() {
 
   const visibles = db.eventos.filter((e) => u.rol !== 'entrenador' || !e.equipos.length || e.equipos.some((x) => u.equipos.includes(x)))
   const porDia = (f: string) => visibles.filter((e) => e.fecha === f).sort((a, b) => a.hora.localeCompare(b.hora))
+  const nav = useNavigate()
+  const citDia = (f: string) => db.citaciones.filter((c) => c.fecha === f && veEquipo(u, c.equipoId)).sort((a, b) => a.hora.localeCompare(b.hora))
 
   // Grilla que empieza en lunes.
   const inicio = new Date(mes)
@@ -51,6 +56,7 @@ export function Calendario() {
             {celdas.map((d) => {
               const iso = isoFecha(d)
               const evs = porDia(iso)
+              const cits = citDia(iso)
               const fuera = d.getMonth() !== mes.getMonth()
               const finde = d.getDay() === 0 || d.getDay() === 6
               return (
@@ -58,12 +64,15 @@ export function Calendario() {
                   className={`min-h-16 sm:min-h-24 rounded-lg p-1 text-left align-top border transition flex flex-col ${dia === iso ? 'border-rojo bg-rojo/10' : 'border-transparent hover:border-borde'} ${finde ? 'bg-white/[0.04]' : ''} ${fuera ? 'opacity-35' : ''}`}>
                   <span className={`text-xs font-bold inline-flex w-6 h-6 items-center justify-center rounded-full ${iso === f ? 'bg-rojo text-white' : finde ? 'text-rojo-claro' : ''}`}>{d.getDate()}</span>
                   <span className="hidden sm:flex flex-col gap-0.5 mt-0.5">
-                    {evs.slice(0, 3).map((e) => (
+                    {cits.slice(0, 3).map((c) => (
+                      <span key={c.id} className="text-[10px] leading-tight truncate rounded px-1 bg-rojo text-white">{c.hora} {nombreEquipo(db, c.equipoId).split(' ').pop()} {nombreCompeticion(db, c.competicionId)}</span>
+                    ))}
+                    {evs.slice(0, Math.max(0, 3 - cits.length)).map((e) => (
                       <span key={e.id} className={`text-[10px] leading-tight truncate rounded px-1 ${e.tipo === 'partido' ? 'bg-rojo text-white' : 'bg-white/15'}`}>{e.hora} {tituloEvento(db, e)}</span>
                     ))}
-                    {evs.length > 3 && <span className="text-[10px] text-tenue">+{evs.length - 3} más</span>}
+                    {evs.length + cits.length > 3 && <span className="text-[10px] text-tenue">+{evs.length + cits.length - 3} más</span>}
                   </span>
-                  {evs.length > 0 && <span className="sm:hidden flex gap-0.5 mt-1">{evs.slice(0, 4).map((e) => <span key={e.id} className={`w-1.5 h-1.5 rounded-full ${e.tipo === 'partido' ? 'bg-rojo' : 'bg-white'}`} />)}</span>}
+                  {evs.length + cits.length > 0 && <span className="sm:hidden flex gap-0.5 mt-1">{[...cits.map((c) => ({ id: c.id, rojo: true })), ...evs.map((e) => ({ id: e.id, rojo: e.tipo === 'partido' }))].slice(0, 4).map((x) => <span key={x.id} className={`w-1.5 h-1.5 rounded-full ${x.rojo ? 'bg-rojo' : 'bg-white'}`} />)}</span>}
                 </button>
               )
             })}
@@ -76,8 +85,9 @@ export function Calendario() {
             {editar && <Boton v="oscuro" onClick={() => setForm(nuevo(dia))}>+ Agregar</Boton>}
           </div>
           <div className="flex flex-col gap-2">
+            {citDia(dia).map((c) => <TarjetaCitacion key={c.id} db={db} c={c} onClick={() => nav(`/citaciones?c=${c.id}`)} />)}
             {porDia(dia).map((e) => <FilaEvento key={e.id} db={db} e={e} conFecha={false} onClick={editar ? () => setForm(structuredClone(e)) : undefined} />)}
-            {!porDia(dia).length && <p className="text-tenue text-sm">Sin actividades este día.</p>}
+            {!porDia(dia).length && !citDia(dia).length && <p className="text-tenue text-sm">Sin actividades este día.</p>}
           </div>
         </div>
       </div>
