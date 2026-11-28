@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Transporte } from '../data/types'
 import { DIAS, fechaLarga, pesos } from '../lib/util'
-import { api, ErrorApi, modoPrueba, type CitacionF, type Datos, type EquipoF } from './api'
+import { api, ErrorApi, modoPrueba, normalizar, type CitacionF, type Datos, type EquipoF } from './api'
 import { activarAvisos, desactivarAvisos, estadoAvisos, sincronizarAvisos, type EstadoAvisos } from './avisos'
 
 // ---------- estado guardado en el celular ----------
@@ -13,10 +13,19 @@ interface Guardado {
   cache?: Datos
 }
 const KEY = 'familias-v1'
+const VERSION = 2 // subir cuando cambie el formato de los datos guardados
 const leer = (): Guardado => {
-  try { return { codigos: [], dni: {}, misChicos: [], ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { return { codigos: [], dni: {}, misChicos: [] } }
+  try {
+    const g = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+    const actual = g.version === VERSION
+    return { codigos: Array.isArray(g.codigos) ? g.codigos : [], dni: g.dni ?? {}, misChicos: g.misChicos ?? [], activo: g.activo, cache: actual ? normalizar(g.cache) : undefined }
+  } catch { return { codigos: [], dni: {}, misChicos: [] } }
 }
-const guardar = (g: Guardado) => { try { localStorage.setItem(KEY, JSON.stringify(g)) } catch { /* sin espacio: se pierde la copia */ } }
+const guardar = (g: Guardado) => { try { localStorage.setItem(KEY, JSON.stringify({ ...g, version: VERSION })) } catch { /* sin espacio: se pierde la copia */ } }
+/** Borra la copia guardada de los datos (deja los códigos y los DNI verificados). */
+export function borrarCopia() {
+  try { const g = JSON.parse(localStorage.getItem(KEY) ?? '{}'); delete g.cache; localStorage.setItem(KEY, JSON.stringify(g)) } catch { try { localStorage.removeItem(KEY) } catch { /* nada */ } }
+}
 
 // ---------- utilidades ----------
 const TRANSPORTE: Record<Transporte, { texto: string; icono: string }> = {

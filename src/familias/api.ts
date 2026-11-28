@@ -61,7 +61,7 @@ async function llamar<T>(cuerpo: Record<string, unknown>): Promise<T> {
 
 export const api = {
   entrar: (codigo: string) => llamar<{ equipoId: string; codigo: string; nombre: string }>({ accion: 'entrar', codigo }),
-  datos: (codigos: string[]) => llamar<Datos>({ accion: 'datos', codigos }),
+  datos: async (codigos: string[]) => normalizar(await llamar<Datos>({ accion: 'datos', codigos }))!,
   verificar: (codigo: string, citacionId: string, jugadorId: string, dni: string) => llamar<{ ok: true }>({ accion: 'verificar', codigo, citacionId, jugadorId, dni }),
   responder: (codigo: string, citacionId: string, jugadorId: string, dni: string, estado: Transporte, motivo: string) =>
     llamar<{ ok: true }>({ accion: 'responder', codigo, citacionId, jugadorId, dni, estado, motivo }),
@@ -149,4 +149,20 @@ function demo(b: Record<string, unknown>): unknown {
     return { ok: true }
   }
   throw new ErrorApi('Acción desconocida')
+}
+
+/** Completa lo que falte (por ejemplo, datos guardados con una versión anterior de la app). */
+export function normalizar(d: Partial<Datos> | undefined | null): Datos | undefined {
+  if (!d || typeof d !== 'object' || !d.club) return undefined
+  return {
+    club: { nombre: d.club.nombre ?? 'Club', escudo: d.club.escudo, temporada: d.club.temporada, contacto: d.club.contacto ?? {} },
+    hoy: d.hoy ?? new Date().toISOString().slice(0, 10),
+    vapid: d.vapid ?? null,
+    equipos: (d.equipos ?? []).map((e) => ({ ...e, fixtures: e.fixtures ?? [], entrenadores: e.entrenadores ?? [], horarios: e.horarios ?? [] })),
+    comunicados: d.comunicados ?? [],
+    citaciones: (d.citaciones ?? []).map((c) => ({ ...c, citados: c.citados ?? [] })),
+    eventos: (d.eventos ?? []).map((e) => ({ ...e, equipos: e.equipos ?? [] })),
+    banners: d.banners ?? [],
+    tienda: d.tienda ?? [],
+  }
 }
