@@ -1,9 +1,10 @@
 {
-  "rewrites": [
+  "redirects": [
     {
       "source": "/",
       "has": [{ "type": "host", "value": "club-atletico-familias.vercel.app" }],
-      "destination": "/familias.html"
+      "destination": "/familias.html",
+      "permanent": false
     }
   ]
 }
