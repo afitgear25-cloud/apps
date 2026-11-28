@@ -202,3 +202,19 @@ export async function recordarCitacion(citacionId: string): Promise<{ enviados?:
   }
   return data
 }
+
+export interface UsoEspacio { base: number; fotos: number; carpetas: Record<string, number>; cantidad: number }
+/** Espacio usado en la nube (solo coordinación). */
+export async function usoEspacio(): Promise<UsoEspacio | null> {
+  if (!sb) return null
+  const { data, error } = await sb.rpc('uso_espacio')
+  if (error) throw error
+  return data as UsoEspacio
+}
+
+/** Borra de la nube fotos que ya no se usan (referencias `sb:ruta`), para liberar espacio. */
+export async function borrarFotos(refs: (string | undefined)[]) {
+  const rutas = refs.filter((r): r is string => !!r?.startsWith('sb:')).map((r) => r.slice(3))
+  if (!sb || !rutas.length) return
+  for (let i = 0; i < rutas.length; i += 100) await sb.storage.from('fotos').remove(rutas.slice(i, i + 100)).catch(() => {})
+}

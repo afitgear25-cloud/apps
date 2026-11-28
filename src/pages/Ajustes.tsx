@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { actualizar, enNube, getDB, reemplazarTodo, restaurarEjemplo, useDB } from '../data/store'
-import { subirEscudo } from '../data/nube'
+import { subirEscudo, usoEspacio, type UsoEspacio } from '../data/nube'
 import type { Competicion, Contacto, DB, Division } from '../data/types'
 import { leerEscudo } from '../lib/images'
 import { descargar } from '../lib/descargar'
@@ -65,6 +65,8 @@ export function Ajustes() {
           <p className="text-sm text-tenue mb-3">Se muestra en la app de las familias.</p>
           <FormContacto inicial={db.config.contacto ?? {}} />
         </Tarjeta>
+
+        {enNube && <Tarjeta><Espacio /></Tarjeta>}
 
         <Tarjeta>
           <h2 className="font-bold mb-1">Respaldo</h2>
@@ -176,6 +178,51 @@ function FormContacto({ inicial }: { inicial: Contacto }) {
         <Campo label="Facebook"><input placeholder="facebook.com/club" value={c.facebook ?? ''} onChange={(e) => set('facebook', e.target.value)} /></Campo>
       </div>
       <Boton disabled={!cambio} onClick={() => actualizar((d) => { d.config.contacto = c }, 'Actualizó el contacto del club')}>Guardar contacto</Boton>
+    </>
+  )
+}
+
+const LIMITE_FOTOS = 1024 ** 3 // 1 GB del plan gratuito de Supabase
+const LIMITE_BASE = 500 * 1024 ** 2 // 500 MB
+const CARPETAS: Record<string, string> = { jugadores: 'Fotos de jugadores', comunidad: 'Comunicados y álbumes', ropa: 'Ropa', materiales: 'Materiales', varios: 'Otras' }
+const mb = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(2)} GB` : `${(b / 1024 ** 2).toFixed(b < 10 * 1024 ** 2 ? 1 : 0)} MB`)
+
+function Barra({ usado, total, texto }: { usado: number; total: number; texto: string }) {
+  const pct = Math.min(100, (usado / total) * 100)
+  const color = pct >= 90 ? 'bg-rojo' : pct >= 70 ? 'bg-amber-400' : 'bg-emerald-500'
+  return (
+    <div className="mb-3">
+      <div className="flex justify-between text-sm mb-1"><span>{texto}</span><span className="text-tenue">{mb(usado)} de {mb(total)} · {pct < 1 ? '<1' : Math.round(pct)}%</span></div>
+      <div className="h-2.5 rounded-full bg-panel-2 overflow-hidden"><div className={`h-full ${color}`} style={{ width: `${Math.max(pct, 1)}%` }} /></div>
+    </div>
+  )
+}
+
+function Espacio() {
+  const [uso, setUso] = useState<UsoEspacio | null>(null)
+  const [error, setError] = useState('')
+  const cargar = () => { setError(''); usoEspacio().then(setUso).catch(() => setError('No se pudo consultar. Revisá la conexión.')) }
+  useEffect(cargar, [])
+  const pctFotos = uso ? uso.fotos / LIMITE_FOTOS : 0
+  return (
+    <>
+      <div className="flex justify-between items-center mb-1">
+        <h2 className="font-bold">Espacio en la nube</h2>
+        <Boton v="fantasma" onClick={cargar}>Actualizar</Boton>
+      </div>
+      <p className="text-sm text-tenue mb-3">Límites del plan gratuito. Si las fotos llegan al límite, hay que borrar álbumes viejos o pasar al plan pago de Supabase.</p>
+      {error && <p className="text-sm text-amber-300">{error}</p>}
+      {!uso && !error && <p className="text-sm text-tenue">Calculando…</p>}
+      {uso && <>
+        <Barra usado={uso.fotos} total={LIMITE_FOTOS} texto={`Fotos (${uso.cantidad})`} />
+        <Barra usado={uso.base} total={LIMITE_BASE} texto="Datos" />
+        {Object.keys(uso.carpetas).length > 0 && (
+          <ul className="text-sm text-tenue">
+            {Object.entries(uso.carpetas).sort((a, b) => b[1] - a[1]).map(([c, b]) => <li key={c} className="flex justify-between"><span>{CARPETAS[c] ?? c}</span><span>{mb(b)}</span></li>)}
+          </ul>
+        )}
+        {pctFotos >= 0.8 && <p className="text-sm text-amber-300 mt-2">Queda poco espacio para fotos. Borrá álbumes viejos en Comunidad → Fotos.</p>}
+      </>}
     </>
   )
 }

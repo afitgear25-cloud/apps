@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { actualizar, enNube, useDB, useUsuario } from '../data/store'
-import { subirFoto } from '../data/nube'
+import { borrarFotos, subirFoto } from '../data/nube'
 import type { Album, Comunicado, DB, Usuario } from '../data/types'
 import { equipos, nombreEquipo } from '../data/logic'
 import { veEquipo } from '../lib/permisos'
@@ -96,11 +96,13 @@ function FormComunicado({ db, u, inicial, onClose }: { db: DB; u: Usuario; inici
         <Boton grande className="flex-1" disabled={!valido} onClick={() => {
           const nuevo: Comunicado = { ...c, id: c.id || uid(), titulo: c.titulo.trim(), texto: c.texto.trim(), fecha: c.fecha || new Date().toISOString() }
           actualizar((d) => { d.comunicados = [...d.comunicados.filter((x) => x.id !== nuevo.id), nuevo] }, `${inicial.id ? 'Editó' : 'Publicó'} comunicado: ${nuevo.titulo}`)
+          if (inicial.imagen && inicial.imagen !== nuevo.imagen) void borrarFotos([inicial.imagen])
           onClose()
         }}>{inicial.id ? 'Guardar' : 'Publicar'}</Boton>
         {inicial.id && <Boton grande v="oscuro" onClick={() => {
           if (!confirm('¿Borrar este comunicado? Las familias dejan de verlo.')) return
           actualizar((d) => { d.comunicados = d.comunicados.filter((x) => x.id !== inicial.id) }, `Borró comunicado: ${inicial.titulo}`)
+          void borrarFotos([inicial.imagen])
           onClose()
         }}>Borrar</Boton>}
       </div>
@@ -145,9 +147,11 @@ function FormAlbum({ db, u, inicial, onClose }: { db: DB; u: Usuario; inicial: A
   const ref = useRef<HTMLInputElement>(null)
   const set = <K extends keyof Album>(k: K, v: Album[K]) => setA((x) => ({ ...x, [k]: v }))
   const editable = puedeEditar(u, a.equipos)
+  // Si se cierra sin guardar, se borran las fotos que se subieron recién.
+  const cerrar = () => { void borrarFotos(a.fotos.filter((f) => !inicial.fotos.includes(f))); onClose() }
   const valido = a.titulo.trim() && a.fotos.length > 0 && editable
   return (
-    <Modal titulo={inicial.id ? a.titulo || 'Álbum' : 'Nuevo álbum'} onClose={onClose}>
+    <Modal titulo={inicial.id ? a.titulo || 'Álbum' : 'Nuevo álbum'} onClose={cerrar}>
       <Campo label="Título *"><input value={a.titulo} maxLength={100} placeholder="Ej.: Torneo de invierno 2014" onChange={(e) => set('titulo', e.target.value)} /></Campo>
       <Campo label="Fecha"><input type="date" value={a.fecha} onChange={(e) => set('fecha', e.target.value)} /></Campo>
       <ElegirEquipos db={db} u={u} valor={a.equipos} onChange={(v) => set('equipos', v)} />
@@ -185,11 +189,13 @@ function FormAlbum({ db, u, inicial, onClose }: { db: DB; u: Usuario; inicial: A
         <Boton grande className="flex-1" disabled={!valido || !!subiendo} onClick={() => {
           const nuevo: Album = { ...a, id: a.id || uid(), titulo: a.titulo.trim() }
           actualizar((d) => { d.albumes = [...d.albumes.filter((x) => x.id !== nuevo.id), nuevo] }, `${inicial.id ? 'Editó' : 'Publicó'} álbum: ${nuevo.titulo} (${nuevo.fotos.length} fotos)`)
+          void borrarFotos(inicial.fotos.filter((f) => !nuevo.fotos.includes(f)))
           onClose()
         }}>{inicial.id ? 'Guardar' : 'Publicar'}</Boton>
         {inicial.id && editable && <Boton grande v="oscuro" onClick={() => {
           if (!confirm('¿Borrar este álbum? Las familias dejan de verlo.')) return
           actualizar((d) => { d.albumes = d.albumes.filter((x) => x.id !== inicial.id) }, `Borró álbum: ${inicial.titulo}`)
+          void borrarFotos(inicial.fotos)
           onClose()
         }}>Borrar</Boton>}
       </div>
