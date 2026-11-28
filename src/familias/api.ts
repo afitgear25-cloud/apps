@@ -17,11 +17,14 @@ export interface CitacionF {
   rival: string; condicion: 'local' | 'visitante' | 'neutral'; lugar: string
   micro: boolean; microHora: string; microLugar: string; notas: string; suspendida: boolean
   resultado: { favor: number; contra: number } | null
+  fotoResultado?: string
   citados: CitadoF[]
 }
 export interface EventoF { id: string; fecha: string; hora: string; horaFin: string; tipo: string; titulo: string; rival: string; condicion: string; lugar: string; notas: string; equipos: string[] }
 export interface EquipoF {
   equipoId: string; codigo: string; nombre: string
+  foto?: string
+  fixtures: { id: string; titulo: string; imagen: string }[]
   entrenadores: { nombre: string; telefono: string }[]
   horarios: { dia: number; desde: string; hasta: string; cancha: string }[]
 }
@@ -33,7 +36,7 @@ export interface Datos {
   comunicados: { id: string; titulo: string; texto: string; imagen?: string; fecha: string; fijado: boolean; equipos: string[]; por: string }[]
   citaciones: CitacionF[]
   eventos: EventoF[]
-  albumes: { id: string; titulo: string; fecha: string; equipos: string[]; fotos: string[] }[]
+  banners: { id: string; imagen: string; titulo: string; link: string; equipos: string[] }[]
   tienda: { id: string; nombre: string; precio: number; foto?: string }[]
 }
 
@@ -73,7 +76,7 @@ function dbDemo(): DB {
     const r = localStorage.getItem(KEY_DEMO)
     if (r) {
       const d = JSON.parse(r) as DB
-      d.citaciones ??= []; d.respuestas ??= []; d.comunicados ??= []; d.albumes ??= []; d.codigos ??= []
+      d.citaciones ??= []; d.respuestas ??= []; d.comunicados ??= []; d.banners ??= []; d.codigos ??= []
       return d
     }
   } catch { /* datos de ejemplo */ }
@@ -107,6 +110,7 @@ function demo(b: Record<string, unknown>): unknown {
       hoy: hoyLocal(),
       equipos: validos.filter((c) => equipoPorId(db, c.equipoId)).map((c) => ({
         equipoId: c.equipoId, codigo: norm(c.codigo), nombre: nombreEquipo(db, c.equipoId),
+        foto: fotoDemo(c.foto), fixtures: (c.fixtures ?? []).map((f) => ({ ...f, imagen: fotoDemo(f.imagen) ?? '' })).filter((f) => f.imagen),
         entrenadores: db.usuarios.filter((u) => u.activo && u.rol === 'entrenador' && u.equipos.includes(c.equipoId)).map((u) => ({ nombre: u.nombre, telefono: u.telefono ?? '' })),
         horarios: db.asignaciones.filter((a) => a.equipoId === c.equipoId).map((a) => ({ dia: a.dia, desde: a.desde, hasta: a.hasta, cancha: db.canchas.find((x) => x.id === a.canchaId)?.nombre ?? '' }))
           .sort((x, y) => x.dia - y.dia || x.desde.localeCompare(y.desde)),
@@ -116,13 +120,13 @@ function demo(b: Record<string, unknown>): unknown {
       citaciones: db.citaciones.filter((c) => mios.includes(c.equipoId) && c.fecha >= hoyLocal(-120)).sort((x, y) => (x.fecha + x.hora).localeCompare(y.fecha + y.hora)).map((c) => ({
         id: c.id, equipoId: c.equipoId, competicion: comp(c.competicionId), fecha: c.fecha, hora: c.hora, presentacion: c.presentacion, rival: c.rival,
         condicion: c.condicion, lugar: c.lugar, micro: c.micro, microHora: c.microHora, microLugar: c.microLugar, notas: c.notas, suspendida: !!c.suspendida,
-        resultado: c.resultado ?? null,
+        resultado: c.resultado ?? null, fotoResultado: fotoDemo(c.fotoResultado),
         citados: c.citados.map((id) => ({ id, nombre: nombreJ(id), estado: db.respuestas.find((r) => r.id === `${c.id}|${id}`)?.estado ?? null }))
           .filter((x) => x.nombre).sort((x, y) => x.nombre.localeCompare(y.nombre)),
       })),
       eventos: db.eventos.filter((e) => e.fecha >= hoyLocal(-1) && para(e.equipos)).sort((x, y) => (x.fecha + x.hora).localeCompare(y.fecha + y.hora))
         .map((e) => ({ ...e, equipos: e.equipos.filter((x) => mios.includes(x)) })),
-      albumes: db.albumes.filter((a) => para(a.equipos)).sort((x, y) => y.fecha.localeCompare(x.fecha)).map((a) => ({ ...a, fotos: a.fotos.map(fotoDemo).filter((f): f is string => !!f) })),
+      banners: db.banners.filter((b) => b.activo && para(b.equipos)).map((b) => ({ ...b, imagen: fotoDemo(b.imagen) ?? '' })).filter((b) => b.imagen),
       tienda: db.prendas.map((p) => ({ id: p.id, nombre: p.nombre, precio: p.precio, foto: fotoDemo(p.foto) })),
     }
     return datos

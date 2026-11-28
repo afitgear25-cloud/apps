@@ -20,7 +20,7 @@ function vacio(): DB {
     version: 1,
     config: { clubNombre: 'Club', temporada: new Date().getFullYear() },
     usuarios: [], divisiones: [], jugadores: [], asistencias: [], pagos: [], prendas: [], ropa: {},
-    materiales: [], prestamos: [], canchas: [], asignaciones: [], eventos: [], citaciones: [], respuestas: [], comunicados: [], albumes: [], codigos: [], registro: [],
+    materiales: [], prestamos: [], canchas: [], asignaciones: [], eventos: [], citaciones: [], respuestas: [], comunicados: [], banners: [], codigos: [], registro: [],
   }
 }
 
@@ -29,7 +29,7 @@ function completar(d: DB): DB {
   d.citaciones ??= []
   d.respuestas ??= []
   d.comunicados ??= []
-  d.albumes ??= []
+  d.banners ??= []
   d.codigos ??= []
   return d
 }

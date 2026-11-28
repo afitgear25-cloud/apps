@@ -161,6 +161,7 @@ export interface Citacion {
   notas: string
   suspendida?: boolean
   resultado?: { favor: number; contra: number }
+  fotoResultado?: string
   por: string
 }
 
@@ -188,21 +189,24 @@ export interface Comunicado {
   por: string
 }
 
-/** Álbum de fotos para las familias. equipos vacío = todo el club. */
-export interface Album {
+/** Imagen de propaganda (sponsor, evento, rifa…) que rota en la app de las familias. equipos vacío = todo el club. */
+export interface Banner {
   id: string
+  imagen: string
   titulo: string
-  fecha: string // YYYY-MM-DD
+  link: string
   equipos: string[]
-  fotos: string[]
+  activo: boolean
   por: string
 }
 
-/** Código de acceso de las familias a una categoría. id = equipoId. */
+/** Datos de la categoría para la app de las familias. id = equipoId. */
 export interface Codigo {
   id: string
   equipoId: string
-  codigo: string
+  codigo: string // código de acceso de las familias
+  foto?: string // foto del plantel
+  fixtures?: { id: string; titulo: string; imagen: string }[]
 }
 
 export interface Contacto {
@@ -244,7 +248,7 @@ export interface DB {
   citaciones: Citacion[]
   respuestas: Respuesta[]
   comunicados: Comunicado[]
-  albumes: Album[]
+  banners: Banner[]
   codigos: Codigo[]
   registro: Registro[]
 }

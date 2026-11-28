@@ -66,7 +66,7 @@ function Hoja({ titulo, onClose, children }: { titulo: string; onClose: () => vo
 }
 
 // ---------- App ----------
-type Seccion = 'inicio' | 'agenda' | 'partidos' | 'fotos' | 'tienda'
+type Seccion = 'inicio' | 'agenda' | 'partidos' | 'tienda'
 
 export default function App() {
   const [g, setG] = useState<Guardado>(leer)
@@ -144,13 +144,12 @@ export default function App() {
         {equipo && seccion === 'inicio' && <Inicio d={datos} eq={equipo} g={g} irA={setSeccion} onAgregar={() => setAgregar(true)} onSalir={(codigo) => actualizarG((x) => ({ ...x, codigos: x.codigos.filter((c) => c !== codigo) }))} />}
         {equipo && seccion === 'agenda' && <Agenda d={datos} eq={equipo} g={g} actualizarG={actualizarG} recargar={cargar} />}
         {equipo && seccion === 'partidos' && <Partidos d={datos} eq={equipo} />}
-        {seccion === 'fotos' && <Fotos d={datos} />}
-        {seccion === 'tienda' && <Tienda d={datos} />}
+        {seccion === 'tienda' && <Tienda d={datos} eq={equipo} />}
       </main>
 
       <nav className="fixed bottom-0 inset-x-0 bg-negro/95 backdrop-blur border-t border-borde z-40 pb-[env(safe-area-inset-bottom)]">
-        <div className="max-w-lg mx-auto grid grid-cols-5">
-          {([['inicio', '🏠', 'Inicio'], ['agenda', '📅', 'Agenda'], ['partidos', '🏆', 'Partidos'], ['fotos', '📸', 'Fotos'], ['tienda', '🛍️', 'Tienda']] as const).map(([id, icono, texto]) => (
+        <div className="max-w-lg mx-auto grid grid-cols-4">
+          {([['inicio', '🏠', 'Inicio'], ['agenda', '📅', 'Agenda'], ['partidos', '🏆', 'Partidos'], ['tienda', '🛍️', 'Tienda']] as const).map(([id, icono, texto]) => (
             <button key={id} onClick={() => { setSeccion(id); window.scrollTo(0, 0) }} className={`py-2 flex flex-col items-center text-[11px] font-semibold ${seccion === id ? 'text-rojo-claro' : 'text-tenue'}`} aria-current={seccion === id ? 'page' : undefined}>
               <span className="text-xl leading-none mb-0.5" aria-hidden>{icono}</span>{texto}
             </button>
@@ -204,7 +203,9 @@ function Inicio({ d, eq, g, irA, onAgregar, onSalir }: { d: Datos; eq: EquipoF; 
   const coms = d.comunicados.filter((c) => !c.equipos.length || c.equipos.includes(eq.equipoId))
   return (
     <div className="flex flex-col gap-4">
+      {eq.foto && <Portada eq={eq} />}
       <Avisos d={d} codigos={g.codigos} />
+      <Carrusel d={d} eq={eq} />
       {proxima && (
         <button onClick={() => irA('agenda')} className="text-left">
           <Tarjeta className="border-rojo! bg-gradient-to-br from-rojo/25 to-panel">
@@ -239,6 +240,22 @@ function Inicio({ d, eq, g, irA, onAgregar, onSalir }: { d: Datos; eq: EquipoF; 
         </div>
       </section>
     </div>
+  )
+}
+
+function Portada({ eq }: { eq: EquipoF }) {
+  const [ver, setVer] = useState(false)
+  return (
+    <>
+      <button onClick={() => setVer(true)} className="relative rounded-2xl overflow-hidden border border-borde -mx-1">
+        <img src={eq.foto} alt={`Plantel ${eq.nombre}`} className="w-full aspect-[16/9] object-cover" />
+        <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/85 to-transparent px-3 pt-10 pb-2 text-left">
+          <div className="text-xs text-rojo-claro font-bold uppercase tracking-wide">Nuestro plantel</div>
+          <div className="text-xl font-black">{eq.nombre}</div>
+        </div>
+      </button>
+      {ver && <Visor src={eq.foto!} titulo={`Plantel ${eq.nombre}`} onClose={() => setVer(false)} />}
+    </>
   )
 }
 
@@ -350,7 +367,8 @@ function Agenda({ d, eq, g, actualizarG, recargar }: { d: Datos; eq: EquipoF; g:
   return (
     <>
       <h1 className="text-xl font-black mb-3">Agenda · {eq.nombre}</h1>
-      {!items.length && <p className="text-tenue">No hay actividades próximas.</p>}
+      <Carrusel d={d} eq={eq} compacto />
+      {!items.length && <p className="text-tenue mt-3">No hay actividades próximas.</p>}
       <div className="flex flex-col gap-2">
         {items.map((it) => {
           const titulo = it.fecha !== ultimaFecha ? <div className="text-sm font-bold text-rojo-claro mt-2">{fechaLarga(it.fecha)}{it.fecha === d.hoy ? ' · HOY' : ''}</div> : null
@@ -512,6 +530,7 @@ function Partidos({ d, eq }: { d: Datos; eq: EquipoF }) {
   ].sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))
   const resultados = propias.filter((c) => c.resultado).sort((a, b) => b.fecha.localeCompare(a.fecha))
   const corto = eq.nombre.split(' ').pop()
+  const [ver, setVer] = useState<{ src: string; titulo: string } | null>(null)
   return (
     <>
       <h1 className="text-xl font-black mb-3">Partidos · {eq.nombre}</h1>
@@ -519,6 +538,14 @@ function Partidos({ d, eq }: { d: Datos; eq: EquipoF }) {
         {(['fixture', 'resultados'] as const).map((v) => <button key={v} onClick={() => setVista(v)} className={`py-2 rounded-lg text-sm font-semibold ${vista === v ? 'bg-rojo' : 'text-tenue'}`}>{v === 'fixture' ? 'Fixture' : 'Resultados'}</button>)}
       </div>
       {vista === 'fixture' && <div className="flex flex-col gap-2">
+        {eq.fixtures.length > 0 && <div className="grid grid-cols-2 gap-2 mb-1">
+          {eq.fixtures.map((f) => (
+            <button key={f.id} onClick={() => setVer({ src: f.imagen, titulo: f.titulo })} className="text-left bg-panel border border-borde rounded-2xl overflow-hidden">
+              <img src={f.imagen} alt={f.titulo} loading="lazy" className="w-full aspect-[4/3] object-cover object-top" />
+              <div className="p-2 text-sm font-semibold leading-tight">📋 {f.titulo}</div>
+            </button>
+          ))}
+        </div>}
         {!fixture.length && <p className="text-tenue">No hay partidos programados.</p>}
         {fixture.map((p) => (
           <Tarjeta key={p.id} className={`p-3! flex items-center gap-3 ${p.suspendido ? 'opacity-60' : ''}`}>
@@ -543,59 +570,60 @@ function Partidos({ d, eq }: { d: Datos; eq: EquipoF }) {
                 <span className={`text-2xl font-black ${tono}`}>{r.favor} - {r.contra}</span>
                 <span className="font-bold truncate text-right">{c.rival}</span>
               </div>
+              {c.fotoResultado && <button onClick={() => setVer({ src: c.fotoResultado!, titulo: `${corto} ${r.favor}-${r.contra} ${c.rival}` })} className="block w-full mt-2">
+                <img src={c.fotoResultado} alt="Foto del partido" loading="lazy" className="w-full aspect-[16/9] object-cover rounded-xl" />
+              </button>}
             </Tarjeta>
           )
         })}
       </div>}
+      <div className="mt-4"><Carrusel d={d} eq={eq} compacto /></div>
+      {ver && <Visor src={ver.src} titulo={ver.titulo} onClose={() => setVer(null)} />}
     </>
   )
 }
 
-// ---------- Fotos ----------
-function Fotos({ d }: { d: Datos }) {
-  const [album, setAlbum] = useState<Datos['albumes'][number] | null>(null)
-  const [foto, setFoto] = useState<number | null>(null)
+// ---------- Imágenes ----------
+/** Imagen a pantalla completa (fixture, resultado, plantel). */
+function Visor({ src, titulo, onClose }: { src: string; titulo?: string; onClose: () => void }) {
   return (
-    <>
-      <h1 className="text-xl font-black mb-3">Fotos</h1>
-      {!d.albumes.length && <p className="text-tenue">Todavía no hay fotos.</p>}
-      {!album && <div className="grid grid-cols-2 gap-2">
-        {d.albumes.map((a) => (
-          <button key={a.id} onClick={() => setAlbum(a)} className="text-left bg-panel border border-borde rounded-2xl overflow-hidden">
-            {a.fotos[0] ? <img src={a.fotos[0]} alt="" loading="lazy" className="w-full aspect-square object-cover" /> : <div className="w-full aspect-square bg-panel-2" />}
-            <div className="p-2"><div className="font-semibold text-sm leading-tight line-clamp-2">{a.titulo}</div><div className="text-xs text-tenue">{a.fotos.length} fotos</div></div>
-          </button>
-        ))}
-      </div>}
-      {album && <>
-        <button onClick={() => setAlbum(null)} className="text-tenue text-sm mb-2">← Todos los álbumes</button>
-        <h2 className="font-bold text-lg">{album.titulo}</h2>
-        <p className="text-sm text-tenue mb-2">{fechaLarga(album.fecha)}</p>
-        <div className="grid grid-cols-3 gap-1">
-          {album.fotos.map((f, i) => <button key={i} onClick={() => setFoto(i)}><img src={f} alt={`Foto ${i + 1}`} loading="lazy" className="w-full aspect-square object-cover rounded-md" /></button>)}
-        </div>
-      </>}
-      {album && foto !== null && (
-        <div className="fixed inset-0 z-50 bg-black flex flex-col" onClick={() => setFoto(null)}>
-          <div className="flex justify-between items-center p-3 text-sm text-tenue pt-[max(0.75rem,env(safe-area-inset-top))]"><span>{foto + 1} / {album.fotos.length}</span><button className="text-3xl leading-none" aria-label="Cerrar">×</button></div>
-          <div className="flex-1 flex items-center justify-center relative" onClick={(e) => e.stopPropagation()}>
-            <img src={album.fotos[foto]} alt={`Foto ${foto + 1}`} className="max-w-full max-h-full object-contain" />
-            {foto > 0 && <button onClick={() => setFoto(foto - 1)} className="absolute left-0 inset-y-0 w-1/4 text-4xl text-white/70 text-left pl-2" aria-label="Anterior">‹</button>}
-            {foto < album.fotos.length - 1 && <button onClick={() => setFoto(foto + 1)} className="absolute right-0 inset-y-0 w-1/4 text-4xl text-white/70 text-right pr-2" aria-label="Siguiente">›</button>}
-          </div>
-        </div>
-      )}
-    </>
+    <div className="fixed inset-0 z-[60] bg-black flex flex-col" onClick={onClose}>
+      <div className="flex justify-between items-center p-3 text-sm text-tenue pt-[max(0.75rem,env(safe-area-inset-top))]"><span className="truncate">{titulo}</span><button className="text-3xl leading-none text-white" aria-label="Cerrar">×</button></div>
+      <div className="flex-1 overflow-auto flex items-center justify-center"><img src={src} alt={titulo ?? ''} className="max-w-full max-h-full object-contain" /></div>
+      <p className="text-center text-xs text-tenue pb-[max(0.75rem,env(safe-area-inset-bottom))]">Para agrandar, usá dos dedos</p>
+    </div>
+  )
+}
+
+/** Propaganda del club que va rotando. */
+function Carrusel({ d, eq, compacto }: { d: Datos; eq?: EquipoF; compacto?: boolean }) {
+  const lista = d.banners.filter((b) => !b.equipos.length || (eq && b.equipos.includes(eq.equipoId)))
+  const [i, setI] = useState(() => Math.floor(Math.random() * 1000))
+  useEffect(() => {
+    if (lista.length < 2) return
+    const t = setInterval(() => setI((x) => x + 1), 5000)
+    return () => clearInterval(t)
+  }, [lista.length])
+  if (!lista.length) return null
+  const b = lista[i % lista.length]
+  const img = <img src={b.imagen} alt={b.titulo || 'Propaganda del club'} className={`w-full object-cover ${compacto ? 'aspect-[3/1]' : 'aspect-[2/1]'}`} />
+  return (
+    <div className="rounded-2xl overflow-hidden border border-borde bg-panel relative">
+      {b.link ? <a href={b.link} target="_blank" rel="noreferrer">{img}</a> : img}
+      {b.titulo && !compacto && <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent px-3 pt-6 pb-2 text-sm font-semibold">{b.titulo}</div>}
+      {lista.length > 1 && <div className="absolute top-2 right-2 flex gap-1">{lista.map((x, k) => <span key={x.id} className={`w-1.5 h-1.5 rounded-full ${k === i % lista.length ? 'bg-white' : 'bg-white/40'}`} />)}</div>}
+    </div>
   )
 }
 
 // ---------- Tienda ----------
-function Tienda({ d }: { d: Datos }) {
+function Tienda({ d, eq }: { d: Datos; eq?: EquipoF }) {
   const wa = d.club.contacto.whatsapp
   return (
     <>
       <h1 className="text-xl font-black mb-1">Tienda del club</h1>
       <p className="text-sm text-tenue mb-3">Consultá talles y disponibilidad por WhatsApp.</p>
+      <div className="mb-3"><Carrusel d={d} eq={eq} compacto /></div>
       {!d.tienda.length && <p className="text-tenue">Todavía no hay productos.</p>}
       <div className="grid grid-cols-2 gap-2">
         {d.tienda.map((p) => (

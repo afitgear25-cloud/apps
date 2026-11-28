@@ -53,7 +53,7 @@ async function equiposDeCodigos(codigos: string[]) {
   const pedidos = [...new Set(codigos.map(normalizar).filter(Boolean))].slice(0, 6)
   if (!pedidos.length) return []
   const filas = await todas('codigos')
-  return filas.filter((f) => pedidos.includes(normalizar(f.data.codigo))).map((f) => ({ equipoId: String(f.data.equipoId), codigo: normalizar(f.data.codigo) }))
+  return filas.filter((f) => pedidos.includes(normalizar(f.data.codigo))).map((f) => ({ equipoId: String(f.data.equipoId), codigo: normalizar(f.data.codigo), foto: f.data.foto as string | undefined, fixtures: (f.data.fixtures ?? []) as { id: string; titulo: string; imagen: string }[] }))
 }
 
 function nombreEquipo(divisiones: Fila[], equipoId: string) {
@@ -109,14 +109,14 @@ Deno.serve(async (req) => {
     if (body.accion === 'datos') {
       const validos = await equiposDeCodigos(Array.isArray(body.codigos) ? body.codigos : [])
       const mios = validos.map((v) => v.equipoId)
-      const [config, divisiones, perfiles, asignaciones, canchas, comunicados, albumes, citaciones, respuestas, eventos, prendas] = await Promise.all([
+      const [config, divisiones, perfiles, asignaciones, canchas, comunicados, banners, citaciones, respuestas, eventos, prendas] = await Promise.all([
         admin.from('config').select('data').eq('id', 'club').maybeSingle(),
         todas('divisiones'),
         admin.from('perfiles').select('nombre, rol, equipos, activo, telefono'),
         todas('asignaciones'),
         todas('canchas'),
         todas('comunicados'),
-        todas('albumes'),
+        todas('banners'),
         mios.length ? admin.from('citaciones').select('id, data').in('equipo_id', mios) : Promise.resolve({ data: [] }),
         mios.length ? admin.from('respuestas').select('id, data').in('equipo_id', mios) : Promise.resolve({ data: [] }),
         todas('eventos'),
@@ -135,11 +135,11 @@ Deno.serve(async (req) => {
 
       const coms = comunicados.filter((f) => paraEquipos(f.data.equipos, mios)).map((f) => f.data)
         .sort((a, b) => Number(!!b.fijado) - Number(!!a.fijado) || String(b.fecha).localeCompare(String(a.fecha))).slice(0, 40)
-      const albs = albumes.filter((f) => paraEquipos(f.data.equipos, mios)).map((f) => f.data)
-        .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, 30)
+      const bans = banners.map((f) => f.data).filter((b) => b.activo && paraEquipos(b.equipos, mios)).slice(0, 20)
       const prs = prendas.map((f) => f.data)
       const url = await firmar([
-        ...coms.map((c) => c.imagen), ...albs.flatMap((a) => (a.fotos ?? []).slice(0, 80)), ...prs.map((p) => p.foto),
+        ...coms.map((c) => c.imagen), ...bans.map((b) => b.imagen), ...prs.map((p) => p.foto),
+        ...validos.flatMap((v) => [v.foto, ...v.fixtures.map((f) => f.imagen)]), ...cits.map((c) => c.fotoResultado),
       ])
 
       const { data: vapid } = await admin.rpc('leer_secreto', { nombre: 'vapid_publico' })
@@ -152,6 +152,8 @@ Deno.serve(async (req) => {
           equipoId: v.equipoId,
           codigo: v.codigo,
           nombre: nombreEquipo(divisiones, v.equipoId),
+          foto: url(v.foto),
+          fixtures: v.fixtures.map((f) => ({ id: f.id, titulo: f.titulo, imagen: url(f.imagen) })).filter((f) => f.imagen),
           entrenadores: entrenadores.filter((p: any) => (p.equipos ?? []).includes(v.equipoId)).map((p: any) => ({ nombre: p.nombre, telefono: p.telefono ?? '' })),
           horarios: asignaciones.map((a) => a.data).filter((a) => a.equipoId === v.equipoId)
             .map((a) => ({ dia: a.dia, desde: a.desde, hasta: a.hasta, cancha: canchas.find((c) => c.id === a.canchaId)?.data.nombre ?? '' }))
@@ -161,14 +163,14 @@ Deno.serve(async (req) => {
         citaciones: cits.sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora)).map((c) => ({
           id: c.id, equipoId: c.equipoId, competicion: competicion(c.competicionId), fecha: c.fecha, hora: c.hora, presentacion: c.presentacion,
           rival: c.rival, condicion: c.condicion, lugar: c.lugar, micro: !!c.micro, microHora: c.microHora, microLugar: c.microLugar,
-          notas: c.notas, suspendida: !!c.suspendida, resultado: c.resultado ?? null,
+          notas: c.notas, suspendida: !!c.suspendida, resultado: c.resultado ?? null, fotoResultado: url(c.fotoResultado),
           citados: (c.citados ?? []).filter((id: string) => nombreJug.has(id)).map((id: string) => ({ id, nombre: nombreJug.get(id), estado: resp.get(`${c.id}|${id}`)?.estado ?? null }))
             .sort((a: any, b: any) => a.nombre.localeCompare(b.nombre)),
         })),
         eventos: eventos.map((f) => f.data).filter((e) => e.fecha >= hoyAR(-1) && paraEquipos(e.equipos, mios))
           .sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora)).slice(0, 80)
           .map((e) => ({ id: e.id, fecha: e.fecha, hora: e.hora, horaFin: e.horaFin, tipo: e.tipo, titulo: e.titulo, rival: e.rival, condicion: e.condicion, lugar: e.lugar, notas: e.notas, equipos: (e.equipos ?? []).filter((x: string) => mios.includes(x)) })),
-        albumes: albs.map((a) => ({ id: a.id, titulo: a.titulo, fecha: a.fecha, equipos: a.equipos ?? [], fotos: (a.fotos ?? []).slice(0, 80).map(url).filter(Boolean) })),
+        banners: bans.map((b) => ({ id: b.id, imagen: url(b.imagen), titulo: b.titulo ?? '', link: b.link ?? '', equipos: b.equipos ?? [] })).filter((b) => b.imagen),
         tienda: prs.map((p) => ({ id: p.id, nombre: p.nombre, precio: p.precio, foto: url(p.foto) })),
       })
     }

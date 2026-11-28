@@ -1,16 +1,16 @@
 import { useRef, useState } from 'react'
 import { actualizar, enNube, useDB, useUsuario } from '../data/store'
 import { borrarFotos, subirFoto } from '../data/nube'
-import type { Album, Comunicado, DB, Usuario } from '../data/types'
+import type { Banner, Codigo, Comunicado, DB, Usuario } from '../data/types'
 import { equipos, nombreEquipo } from '../data/logic'
 import { veEquipo } from '../lib/permisos'
 import { achicarFoto } from '../lib/images'
-import { fechaLarga, hoy, uid } from '../lib/util'
+import { uid } from '../lib/util'
 import { Boton, Campo, Chip, Foto, FotoInput, Modal, Pestanas, Tarjeta, Titulo, Vacio } from '../components/ui'
 
 export const LINK_FAMILIAS = 'https://club-atletico-familias.vercel.app'
 
-type Vista = 'comunicados' | 'fotos' | 'codigos'
+type Vista = 'comunicados' | 'imagenes' | 'codigos'
 
 export function Comunidad() {
   const db = useDB()
@@ -19,9 +19,9 @@ export function Comunidad() {
   return (
     <>
       <Titulo sub={<>Lo que se publica acá lo ven las familias en su app: <a href={LINK_FAMILIAS} target="_blank" rel="noreferrer" className="text-rojo-claro underline">{LINK_FAMILIAS.replace('https://', '')}</a></>}>Comunidad</Titulo>
-      <Pestanas opciones={[{ id: 'comunicados', texto: 'Comunicados' }, { id: 'fotos', texto: 'Fotos' }, { id: 'codigos', texto: 'Códigos de acceso' }]} valor={vista} onChange={setVista} />
+      <Pestanas opciones={[{ id: 'comunicados', texto: 'Comunicados' }, { id: 'imagenes', texto: 'Imágenes' }, { id: 'codigos', texto: 'Códigos de acceso' }]} valor={vista} onChange={setVista} />
       {vista === 'comunicados' && <Comunicados db={db} u={u} />}
-      {vista === 'fotos' && <Fotos db={db} u={u} />}
+      {vista === 'imagenes' && <Imagenes db={db} u={u} />}
       {vista === 'codigos' && <Codigos db={db} u={u} />}
     </>
   )
@@ -110,96 +110,146 @@ function FormComunicado({ db, u, inicial, onClose }: { db: DB; u: Usuario; inici
   )
 }
 
-// ---------- Fotos ----------
-function Fotos({ db, u }: { db: DB; u: Usuario }) {
-  const [abierto, setAbierto] = useState<Album | null>(null)
-  const lista = [...db.albumes]
-    .filter((a) => u.rol === 'coordinacion' || !a.equipos.length || a.equipos.some((e) => u.equipos.includes(e)))
-    .sort((a, b) => b.fecha.localeCompare(a.fecha))
+// ---------- Imágenes ----------
+function Imagenes({ db, u }: { db: DB; u: Usuario }) {
   return (
     <>
-      <div className="bg-amber-400/10 border border-amber-400/40 text-amber-200 rounded-xl p-3 text-sm mb-3">
-        Subí fotos de chicos solo si la familia dio la autorización. Las fotos se ven únicamente dentro de la app de las familias, no en internet abierto.
+      <div className="bg-panel-2 border border-borde rounded-xl p-3 text-sm text-tenue mb-4">
+        Para ahorrar espacio, acá van solo imágenes para la app: propaganda, foto de cada plantel, fixture y fotos de resultados (estas últimas, en cada citación). Las fotos de los partidos se comparten por WhatsApp.
       </div>
-      <div className="flex justify-end mb-3">
-        <Boton onClick={() => setAbierto({ id: '', titulo: '', fecha: hoy(), equipos: u.rol === 'entrenador' && u.equipos.length === 1 ? [...u.equipos] : [], fotos: [], por: u.nombre })}>+ Nuevo álbum</Boton>
+      <Propaganda db={db} u={u} />
+      <h2 className="font-bold text-lg mt-6 mb-1">Por categoría</h2>
+      <p className="text-sm text-tenue mb-3">Foto del plantel (se ve arriba en la app de las familias) e imágenes del fixture.</p>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        {equipos(db).filter((e) => veEquipo(u, e.id)).map((e) => <ImagenesCategoria key={e.id} db={db} equipoId={e.id} />)}
       </div>
-      {!lista.length && <Vacio>Todavía no hay álbumes.</Vacio>}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-        {lista.map((a) => (
-          <button key={a.id} onClick={() => setAbierto(structuredClone(a))} className="text-left bg-panel border border-borde hover:border-rojo rounded-xl overflow-hidden">
-            <Foto src={a.fotos[0]} alt={a.titulo} className="w-full aspect-[4/3]" />
-            <div className="p-2">
-              <div className="font-semibold text-sm truncate">{a.titulo}</div>
-              <div className="text-xs text-tenue truncate">{a.fotos.length} fotos · {destino(db, a.equipos)}</div>
-            </div>
-          </button>
-        ))}
-      </div>
-      {abierto && <FormAlbum db={db} u={u} inicial={abierto} onClose={() => setAbierto(null)} />}
     </>
   )
 }
 
-function FormAlbum({ db, u, inicial, onClose }: { db: DB; u: Usuario; inicial: Album; onClose: () => void }) {
-  const [a, setA] = useState(inicial)
-  const [subiendo, setSubiendo] = useState<{ hechas: number; total: number } | null>(null)
-  const ref = useRef<HTMLInputElement>(null)
-  const set = <K extends keyof Album>(k: K, v: Album[K]) => setA((x) => ({ ...x, [k]: v }))
-  const editable = puedeEditar(u, a.equipos)
-  // Si se cierra sin guardar, se borran las fotos que se subieron recién.
-  const cerrar = () => { void borrarFotos(a.fotos.filter((f) => !inicial.fotos.includes(f))); onClose() }
-  const valido = a.titulo.trim() && a.fotos.length > 0 && editable
+/** Cambia los datos de la categoría (crea el código de acceso si todavía no existe). */
+function guardarCategoria(equipoId: string, cambio: (c: Codigo) => void, accion: string) {
+  actualizar((d) => {
+    let c = d.codigos.find((x) => x.equipoId === equipoId)
+    if (!c) { c = { id: equipoId, equipoId, codigo: codigoNuevo(equipoId) }; d.codigos.push(c) }
+    cambio(c)
+  }, accion)
+}
+
+function ImagenesCategoria({ db, equipoId }: { db: DB; equipoId: string }) {
+  const c = db.codigos.find((x) => x.equipoId === equipoId)
+  const [titulo, setTitulo] = useState('')
+  const nombre = nombreEquipo(db, equipoId)
   return (
-    <Modal titulo={inicial.id ? a.titulo || 'Álbum' : 'Nuevo álbum'} onClose={cerrar}>
-      <Campo label="Título *"><input value={a.titulo} maxLength={100} placeholder="Ej.: Torneo de invierno 2014" onChange={(e) => set('titulo', e.target.value)} /></Campo>
-      <Campo label="Fecha"><input type="date" value={a.fecha} onChange={(e) => set('fecha', e.target.value)} /></Campo>
-      <ElegirEquipos db={db} u={u} valor={a.equipos} onChange={(v) => set('equipos', v)} />
-      <input ref={ref} type="file" accept="image/*" multiple className="hidden" onChange={async (e) => {
-        const files = [...(e.target.files ?? [])].slice(0, 60)
-        e.target.value = ''
-        if (!files.length) return
-        if (enNube && !navigator.onLine) { alert('Para subir fotos hace falta conexión.'); return }
-        setSubiendo({ hechas: 0, total: files.length })
-        const nuevas: string[] = []
-        for (const f of files) {
-          try {
-            const ref = await subirFoto(await achicarFoto(f, 1400, 0.8), 'comunidad')
-            if (!enNube || ref.startsWith('sb:')) nuevas.push(ref)
-          } catch { /* se saltea la foto que no se pudo leer */ }
-          setSubiendo((s) => s && { ...s, hechas: s.hechas + 1 })
-        }
-        setA((x) => ({ ...x, fotos: [...x.fotos, ...nuevas] }))
-        setSubiendo(null)
-        if (nuevas.length < files.length) alert(`No se pudieron subir ${files.length - nuevas.length} fotos. Revisá la conexión y probá de nuevo.`)
+    <Tarjeta className="p-3!">
+      <div className="font-bold mb-2">{nombre}</div>
+      <label>Foto del plantel</label>
+      <FotoInput carpeta="comunidad" max={1400} ancho valor={c?.foto} onChange={(v) => {
+        const vieja = c?.foto
+        guardarCategoria(equipoId, (x) => { x.foto = v }, `${v ? 'Cambió' : 'Quitó'} la foto del plantel de ${nombre}`)
+        if (vieja && vieja !== v) void borrarFotos([vieja])
       }} />
-      <div className="flex items-center justify-between mb-2">
-        <label className="m-0">Fotos ({a.fotos.length})</label>
-        <Boton type="button" v="oscuro" disabled={!!subiendo} onClick={() => ref.current?.click()}>{subiendo ? `Subiendo ${subiendo.hechas}/${subiendo.total}…` : '+ Agregar fotos'}</Boton>
-      </div>
-      <div className="grid grid-cols-3 gap-1.5 mb-3 max-h-72 overflow-y-auto">
-        {a.fotos.map((f, i) => (
-          <div key={f + i} className="relative">
-            <Foto src={f} alt={`Foto ${i + 1}`} className="w-full aspect-square rounded-lg" />
-            <button type="button" onClick={() => set('fotos', a.fotos.filter((_, j) => j !== i))} className="absolute top-1 right-1 bg-black/70 rounded-full w-6 h-6 text-sm leading-none" aria-label="Quitar foto">×</button>
+      <label className="mt-3">Fixture</label>
+      <div className="flex flex-col gap-1.5 mb-2">
+        {(c?.fixtures ?? []).map((f) => (
+          <div key={f.id} className="flex items-center gap-2">
+            <Foto src={f.imagen} alt={f.titulo} className="w-12 h-12 rounded-lg shrink-0" />
+            <span className="flex-1 text-sm truncate">{f.titulo}</span>
+            <Boton v="fantasma" className="text-xs! px-2! py-1!" onClick={() => {
+              if (!confirm(`¿Quitar el fixture “${f.titulo}”?`)) return
+              guardarCategoria(equipoId, (x) => { x.fixtures = (x.fixtures ?? []).filter((y) => y.id !== f.id) }, `Quitó el fixture ${f.titulo} de ${nombre}`)
+              void borrarFotos([f.imagen])
+            }}>Quitar</Boton>
           </div>
         ))}
       </div>
+      <input value={titulo} placeholder="Nombre (ej.: AFA Apertura 2026)" onChange={(e) => setTitulo(e.target.value)} className="mb-2" />
+      <SubirImagen disabled={!titulo.trim()} texto="+ Subir imagen del fixture" max={1800} onSubida={(ref) => {
+        guardarCategoria(equipoId, (x) => { x.fixtures = [...(x.fixtures ?? []), { id: uid(), titulo: titulo.trim(), imagen: ref }] }, `Subió el fixture ${titulo.trim()} de ${nombre}`)
+        setTitulo('')
+      }} />
+    </Tarjeta>
+  )
+}
+
+/** Botón que sube una imagen y devuelve la referencia (sin vista previa). */
+function SubirImagen({ texto, onSubida, disabled, max = 1400 }: { texto: string; onSubida: (ref: string) => void; disabled?: boolean; max?: number }) {
+  const ref = useRef<HTMLInputElement>(null)
+  const [subiendo, setSubiendo] = useState(false)
+  return (
+    <>
+      <input ref={ref} type="file" accept="image/*" className="hidden" onChange={async (e) => {
+        const f = e.target.files?.[0]
+        e.target.value = ''
+        if (!f) return
+        if (enNube && !navigator.onLine) { alert('Para subir imágenes hace falta conexión.'); return }
+        setSubiendo(true)
+        try {
+          const r = await subirFoto(await achicarFoto(f, max, 0.82), 'comunidad')
+          if (enNube && !r.startsWith('sb:')) alert('No se pudo subir la imagen. Revisá la conexión.')
+          else onSubida(r)
+        } catch { alert('No se pudo leer la imagen.') } finally { setSubiendo(false) }
+      }} />
+      <Boton type="button" v="oscuro" className="w-full" disabled={disabled || subiendo} onClick={() => ref.current?.click()}>{subiendo ? 'Subiendo…' : texto}</Boton>
+    </>
+  )
+}
+
+function Propaganda({ db, u }: { db: DB; u: Usuario }) {
+  const [form, setForm] = useState<Banner | null>(null)
+  const lista = db.banners.filter((b) => u.rol === 'coordinacion' || b.equipos.some((e) => u.equipos.includes(e)))
+  return (
+    <>
+      <div className="flex items-center justify-between mb-2">
+        <div>
+          <h2 className="font-bold text-lg">Propaganda</h2>
+          <p className="text-sm text-tenue">Sponsors, eventos, rifas… Rotan en toda la app de las familias.</p>
+        </div>
+        <Boton onClick={() => setForm({ id: '', imagen: '', titulo: '', link: '', equipos: u.rol === 'entrenador' && u.equipos.length === 1 ? [...u.equipos] : [], activo: true, por: u.nombre })}>+ Agregar</Boton>
+      </div>
+      {!lista.length && <Vacio>Todavía no hay imágenes de propaganda.</Vacio>}
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        {lista.map((b) => (
+          <button key={b.id} onClick={() => setForm(structuredClone(b))} className={`text-left bg-panel border border-borde hover:border-rojo rounded-xl overflow-hidden ${b.activo ? '' : 'opacity-50'}`}>
+            <Foto src={b.imagen} alt={b.titulo} className="w-full aspect-[2/1]" />
+            <div className="p-2 text-sm"><div className="font-semibold truncate">{b.titulo || 'Sin título'}</div><div className="text-xs text-tenue truncate">{destino(db, b.equipos)}{b.activo ? '' : ' · pausada'}</div></div>
+          </button>
+        ))}
+      </div>
+      {form && <FormBanner db={db} u={u} inicial={form} onClose={() => setForm(null)} />}
+    </>
+  )
+}
+
+function FormBanner({ db, u, inicial, onClose }: { db: DB; u: Usuario; inicial: Banner; onClose: () => void }) {
+  const [b, setB] = useState(inicial)
+  const set = <K extends keyof Banner>(k: K, v: Banner[K]) => setB((x) => ({ ...x, [k]: v }))
+  const valido = b.imagen && puedeEditar(u, b.equipos)
+  const cerrar = () => { if (b.imagen && b.imagen !== inicial.imagen) void borrarFotos([b.imagen]); onClose() }
+  return (
+    <Modal titulo={inicial.id ? 'Editar propaganda' : 'Nueva propaganda'} onClose={cerrar}>
+      <Campo label="Imagen * (horizontal queda mejor)"><FotoInput carpeta="comunidad" max={1400} ancho valor={b.imagen || undefined} onChange={(v) => {
+        if (b.imagen && b.imagen !== inicial.imagen) void borrarFotos([b.imagen])
+        set('imagen', v ?? '')
+      }} /></Campo>
+      <Campo label="Título (opcional)"><input value={b.titulo} maxLength={80} placeholder="Ej.: Gracias a Panadería Don José" onChange={(e) => set('titulo', e.target.value)} /></Campo>
+      <Campo label="Link al tocarla (opcional)"><input value={b.link} placeholder="https://instagram.com/… o un WhatsApp" onChange={(e) => set('link', e.target.value.trim())} /></Campo>
+      <ElegirEquipos db={db} u={u} valor={b.equipos} onChange={(v) => set('equipos', v)} />
+      <label className="flex items-center gap-2 text-sm text-white mb-3"><input type="checkbox" checked={b.activo} onChange={(e) => set('activo', e.target.checked)} /> Mostrar en la app</label>
       <div className="flex gap-2">
-        <Boton grande className="flex-1" disabled={!valido || !!subiendo} onClick={() => {
-          const nuevo: Album = { ...a, id: a.id || uid(), titulo: a.titulo.trim() }
-          actualizar((d) => { d.albumes = [...d.albumes.filter((x) => x.id !== nuevo.id), nuevo] }, `${inicial.id ? 'Editó' : 'Publicó'} álbum: ${nuevo.titulo} (${nuevo.fotos.length} fotos)`)
-          void borrarFotos(inicial.fotos.filter((f) => !nuevo.fotos.includes(f)))
+        <Boton grande className="flex-1" disabled={!valido} onClick={() => {
+          const nuevo: Banner = { ...b, id: b.id || uid(), titulo: b.titulo.trim(), link: /^https?:\/\//.test(b.link) || !b.link ? b.link : `https://${b.link}` }
+          actualizar((d) => { d.banners = [...d.banners.filter((x) => x.id !== nuevo.id), nuevo] }, `${inicial.id ? 'Editó' : 'Agregó'} propaganda${nuevo.titulo ? `: ${nuevo.titulo}` : ''}`)
+          if (inicial.imagen && inicial.imagen !== nuevo.imagen) void borrarFotos([inicial.imagen])
           onClose()
-        }}>{inicial.id ? 'Guardar' : 'Publicar'}</Boton>
-        {inicial.id && editable && <Boton grande v="oscuro" onClick={() => {
-          if (!confirm('¿Borrar este álbum? Las familias dejan de verlo.')) return
-          actualizar((d) => { d.albumes = d.albumes.filter((x) => x.id !== inicial.id) }, `Borró álbum: ${inicial.titulo}`)
-          void borrarFotos(inicial.fotos)
+        }}>Guardar</Boton>
+        {inicial.id && <Boton grande v="oscuro" onClick={() => {
+          if (!confirm('¿Borrar esta imagen de propaganda?')) return
+          actualizar((d) => { d.banners = d.banners.filter((x) => x.id !== inicial.id) }, `Borró propaganda${inicial.titulo ? `: ${inicial.titulo}` : ''}`)
+          void borrarFotos([inicial.imagen, b.imagen])
           onClose()
         }}>Borrar</Boton>}
       </div>
-      <p className="text-xs text-tenue mt-2">{a.fecha && fechaLarga(a.fecha)}</p>
     </Modal>
   )
 }
@@ -218,8 +268,9 @@ function Codigos({ db, u }: { db: DB; u: Usuario }) {
   const generar = (equipoIds: string[], accion: string) =>
     actualizar((d) => {
       for (const id of equipoIds) {
-        d.codigos = d.codigos.filter((c) => c.id !== id)
-        d.codigos.push({ id, equipoId: id, codigo: codigoNuevo(id) })
+        const c = d.codigos.find((x) => x.id === id)
+        if (c) c.codigo = codigoNuevo(id)
+        else d.codigos.push({ id, equipoId: id, codigo: codigoNuevo(id) })
       }
     }, accion)
   const sinCodigo = lista.filter((e) => !db.codigos.some((c) => c.equipoId === e.id)).map((e) => e.id)

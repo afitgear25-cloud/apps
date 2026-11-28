@@ -7,9 +7,9 @@ import {
   respuestaDe, resumenRespuestas, tituloCitacion,
 } from '../data/logic'
 import { veEquipo } from '../lib/permisos'
-import { recordarCitacion } from '../data/nube'
+import { borrarFotos, recordarCitacion } from '../data/nube'
 import { fechaLarga, hoy, uid } from '../lib/util'
-import { Boton, Campo, Chip, Modal, Pestanas, Titulo, Vacio } from '../components/ui'
+import { Boton, Campo, Chip, FotoInput, Modal, Pestanas, Titulo, Vacio } from '../components/ui'
 
 const CONDICION = { local: 'Local', visitante: 'Visitante', neutral: 'Neutral' } as const
 
@@ -199,6 +199,7 @@ function FormCitacion({ db, u, inicial, onClose }: { db: DB; u: Usuario; inicial
             d.citaciones = d.citaciones.filter((x) => x.id !== inicial.id)
             d.respuestas = d.respuestas.filter((r) => r.citacionId !== inicial.id)
           }, `Borró citación: ${tituloCitacion(db, inicial)} (${inicial.fecha})`)
+          void borrarFotos([inicial.fotoResultado])
           onClose()
         }}>Borrar</Boton>}
       </div>
@@ -286,6 +287,12 @@ function DetalleCitacion({ db, u, c, onClose, onEditar }: { db: DB; u: Usuario; 
               actualizar((d) => { d.citaciones.find((x) => x.id === c.id)!.resultado = { favor: Number(favor), contra: Number(contra) } },
                 `Cargó resultado ${tituloCitacion(db, c)}: ${favor}-${contra}`)}>Guardar</Boton>
           </div>
+          <label className="mt-3">Foto del resultado (opcional: el equipo, la planilla…)</label>
+          <FotoInput carpeta="comunidad" max={1400} ancho valor={c.fotoResultado} onChange={(v) => {
+            const vieja = c.fotoResultado
+            actualizar((d) => { d.citaciones.find((x) => x.id === c.id)!.fotoResultado = v }, `${v ? 'Subió' : 'Quitó'} la foto del resultado de ${tituloCitacion(db, c)}`)
+            if (vieja && vieja !== v) void borrarFotos([vieja])
+          }} />
         </div>
       )}
 

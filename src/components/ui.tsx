@@ -126,12 +126,12 @@ export function Foto({ src: ref, alt, className = '' }: { src?: string; alt: str
   )
 }
 
-export function FotoInput({ valor, onChange, carpeta = 'varios' }: { valor?: string; onChange: (v?: string) => void; carpeta?: string }) {
+export function FotoInput({ valor, onChange, carpeta = 'varios', max = 600, ancho = false }: { valor?: string; onChange: (v?: string) => void; carpeta?: string; max?: number; ancho?: boolean }) {
   const ref = useRef<HTMLInputElement>(null)
   const [cargando, setCargando] = useState(false)
   return (
     <div className="flex items-center gap-3">
-      <Foto src={valor} alt="Foto" className="w-24 h-24 rounded-xl border border-borde" />
+      <Foto src={valor} alt="Foto" className={`${ancho ? "w-40 h-24" : "w-24 h-24"} rounded-xl border border-borde`} />
       <div className="flex flex-col gap-2">
         <input
           ref={ref}
@@ -143,7 +143,7 @@ export function FotoInput({ valor, onChange, carpeta = 'varios' }: { valor?: str
             if (!f) return
             setCargando(true)
             try {
-              onChange(await subirFoto(await achicarFoto(f), carpeta))
+              onChange(await subirFoto(await achicarFoto(f, max, 0.82), carpeta))
             } finally {
               setCargando(false)
               e.target.value = ''
