@@ -28,6 +28,7 @@ export interface EquipoF {
 export interface Datos {
   club: { nombre: string; escudo?: string; temporada?: number; contacto: { whatsapp?: string; direccion?: string; instagram?: string; facebook?: string } }
   hoy: string
+  vapid?: string | null
   equipos: EquipoF[]
   comunicados: { id: string; titulo: string; texto: string; imagen?: string; fecha: string; fijado: boolean; equipos: string[]; por: string }[]
   citaciones: CitacionF[]
@@ -61,6 +62,8 @@ export const api = {
   verificar: (codigo: string, citacionId: string, jugadorId: string, dni: string) => llamar<{ ok: true }>({ accion: 'verificar', codigo, citacionId, jugadorId, dni }),
   responder: (codigo: string, citacionId: string, jugadorId: string, dni: string, estado: Transporte, motivo: string) =>
     llamar<{ ok: true }>({ accion: 'responder', codigo, citacionId, jugadorId, dni, estado, motivo }),
+  suscribir: (codigos: string[], suscripcion: PushSubscriptionJSON) => llamar<{ ok: true; equipos: string[] }>({ accion: 'suscribir', codigos, suscripcion }),
+  desuscribir: (suscripcion: PushSubscriptionJSON) => llamar<{ ok: true }>({ accion: 'desuscribir', suscripcion }),
 }
 
 // ---------------- Modo prueba ----------------
@@ -124,6 +127,7 @@ function demo(b: Record<string, unknown>): unknown {
     }
     return datos
   }
+  if (b.accion === 'suscribir' || b.accion === 'desuscribir') return { ok: true, equipos: [] }
   if (b.accion === 'verificar' || b.accion === 'responder') {
     const cod = deCodigo(b.codigo)
     const c = db.citaciones.find((x) => x.id === b.citacionId)

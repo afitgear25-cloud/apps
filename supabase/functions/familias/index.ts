@@ -73,6 +73,11 @@ async function firmar(refs: string[]) {
   return (ref?: string) => (!ref ? undefined : ref.startsWith('sb:') ? mapa.get(ref.slice(3)) : ref.startsWith('data:') ? undefined : ref)
 }
 
+async function idDe(endpoint: string) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint))
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
 const paraEquipos = (equipos: string[] | undefined, mios: string[]) => !equipos?.length || equipos.some((e) => mios.includes(e))
 
 Deno.serve(async (req) => {
@@ -137,10 +142,12 @@ Deno.serve(async (req) => {
         ...coms.map((c) => c.imagen), ...albs.flatMap((a) => (a.fotos ?? []).slice(0, 80)), ...prs.map((p) => p.foto),
       ])
 
+      const { data: vapid } = await admin.rpc('leer_secreto', { nombre: 'vapid_publico' })
       const entrenadores = (perfiles.data ?? []).filter((p: any) => p.activo && p.rol === 'entrenador')
       return responder({
         club: { nombre: cfg.clubNombre ?? 'Club', escudo: url(cfg.escudo), temporada: cfg.temporada, contacto: cfg.contacto ?? {} },
         hoy,
+        vapid: vapid ?? null,
         equipos: validos.map((v) => ({
           equipoId: v.equipoId,
           codigo: v.codigo,
@@ -200,6 +207,25 @@ Deno.serve(async (req) => {
       })
       if (e) throw e
       return responder({ ok: true })
+    }
+
+    // ---- Avisos (notificaciones) ----
+    if (body.accion === 'suscribir' || body.accion === 'desuscribir') {
+      const s = body.suscripcion ?? {}
+      const endpoint = String(s.endpoint ?? '')
+      if (!/^https:\/\/[^\s]{10,1000}$/.test(endpoint)) return error('Suscripción inválida.')
+      const id = await idDe(endpoint)
+      const validos = body.accion === 'suscribir' ? await equiposDeCodigos(Array.isArray(body.codigos) ? body.codigos : []) : []
+      if (!validos.length) {
+        await admin.from('suscripciones').delete().eq('id', id)
+        return responder({ ok: true, equipos: [] })
+      }
+      const p256dh = String(s.keys?.p256dh ?? '')
+      const auth = String(s.keys?.auth ?? '')
+      if (!p256dh || !auth || p256dh.length > 200 || auth.length > 100) return error('Suscripción inválida.')
+      const { error: e } = await admin.from('suscripciones').upsert({ id, endpoint, p256dh, auth, equipos: validos.map((v) => v.equipoId), actualizado: new Date().toISOString() })
+      if (e) throw e
+      return responder({ ok: true, equipos: validos.map((v) => v.equipoId) })
     }
 
     return error('Acción desconocida')

@@ -190,3 +190,15 @@ async function pedirLote() {
     listeners.get(r)?.forEach((f) => f(url))
   }
 }
+
+/** Manda un aviso a las familias de la categoría para que confirmen el transporte. */
+export async function recordarCitacion(citacionId: string): Promise<{ enviados?: number; error?: string }> {
+  if (!sb) return { error: 'En modo prueba no se mandan avisos.' }
+  const { data, error } = await sb.functions.invoke('avisos', { body: { accion: 'recordar', citacionId } })
+  if (error) {
+    const ctx = (error as { context?: Response }).context
+    const cuerpo = ctx ? await ctx.json().catch(() => null) : null
+    return { error: cuerpo?.error ?? 'No se pudo mandar el aviso. Revisá la conexión.' }
+  }
+  return data
+}

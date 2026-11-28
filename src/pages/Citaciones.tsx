@@ -7,6 +7,7 @@ import {
   respuestaDe, resumenRespuestas, tituloCitacion,
 } from '../data/logic'
 import { veEquipo } from '../lib/permisos'
+import { recordarCitacion } from '../data/nube'
 import { fechaLarga, hoy, uid } from '../lib/util'
 import { Boton, Campo, Chip, Modal, Pestanas, Titulo, Vacio } from '../components/ui'
 
@@ -209,6 +210,7 @@ function DetalleCitacion({ db, u, c, onClose, onEditar }: { db: DB; u: Usuario; 
   const [favor, setFavor] = useState(c.resultado?.favor ?? '')
   const [contra, setContra] = useState(c.resultado?.contra ?? '')
   const [copiado, setCopiado] = useState(false)
+  const [aviso, setAviso] = useState('')
   const r = resumenRespuestas(db, c)
   const citados = c.citados
     .map((id) => db.jugadores.find((j) => j.id === id))
@@ -284,6 +286,17 @@ function DetalleCitacion({ db, u, c, onClose, onEditar }: { db: DB; u: Usuario; 
               actualizar((d) => { d.citaciones.find((x) => x.id === c.id)!.resultado = { favor: Number(favor), contra: Number(contra) } },
                 `Cargó resultado ${tituloCitacion(db, c)}: ${favor}-${contra}`)}>Guardar</Boton>
           </div>
+        </div>
+      )}
+
+      {!jugado && !c.suspendida && r.sin > 0 && (
+        <div className="mb-3">
+          <Boton v="oscuro" className="w-full" disabled={aviso === 'enviando'} onClick={async () => {
+            setAviso('enviando')
+            const res = await recordarCitacion(c.id)
+            setAviso(res.error ?? (res.enviados ? `Aviso enviado a ${res.enviados} celular${res.enviados === 1 ? '' : 'es'}.` : 'Todavía ninguna familia de la categoría activó los avisos en su celular.'))
+          }}>🔔 {aviso === 'enviando' ? 'Enviando…' : `Recordar a las familias (${r.sin} sin responder)`}</Boton>
+          {aviso && aviso !== 'enviando' && <p className="text-xs text-tenue mt-1">{aviso}</p>}
         </div>
       )}
 

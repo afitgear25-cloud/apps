@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { Transporte } from '../data/types'
 import { DIAS, fechaLarga, pesos } from '../lib/util'
 import { api, ErrorApi, modoPrueba, type CitacionF, type Datos, type EquipoF } from './api'
+import { activarAvisos, desactivarAvisos, estadoAvisos, sincronizarAvisos, type EstadoAvisos } from './avisos'
 
 // ---------- estado guardado en el celular ----------
 interface Guardado {
@@ -89,6 +90,7 @@ export default function App() {
       const validos = d.equipos.map((e) => e.codigo)
       actualizarG((x) => ({ ...x, cache: d, codigos: x.codigos.filter((c) => validos.includes(c.toUpperCase())), activo: d.equipos.some((e) => e.equipoId === x.activo) ? x.activo : d.equipos[0]?.equipoId }))
       if (!d.equipos.length) setError('El código de tu categoría cambió. Pedile el nuevo al entrenador.')
+      void sincronizarAvisos(validos)
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : 'No se pudieron cargar las novedades.')
     } finally {
@@ -106,7 +108,9 @@ export default function App() {
     void cargar()
     const alVolver = () => { if (document.visibilityState === 'visible') void cargar() }
     document.addEventListener('visibilitychange', alVolver)
-    return () => document.removeEventListener('visibilitychange', alVolver)
+    const mensaje = (e: MessageEvent) => { if (e.data === 'actualizar') void cargar() }
+    navigator.serviceWorker?.addEventListener('message', mensaje)
+    return () => { document.removeEventListener('visibilitychange', alVolver); navigator.serviceWorker?.removeEventListener('message', mensaje) }
   }, [cargar])
 
   const entrar = async (codigo: string) => {
@@ -200,6 +204,7 @@ function Inicio({ d, eq, g, irA, onAgregar, onSalir }: { d: Datos; eq: EquipoF; 
   const coms = d.comunicados.filter((c) => !c.equipos.length || c.equipos.includes(eq.equipoId))
   return (
     <div className="flex flex-col gap-4">
+      <Avisos d={d} codigos={g.codigos} />
       {proxima && (
         <button onClick={() => irA('agenda')} className="text-left">
           <Tarjeta className="border-rojo! bg-gradient-to-br from-rojo/25 to-panel">
@@ -283,6 +288,51 @@ function InfoClub({ d, eq }: { d: Datos; eq: EquipoF }) {
         {c.facebook && <a className="bg-panel-2 border border-borde rounded-xl px-3 py-2 text-sm font-semibold" href={linkFacebook(c.facebook)} target="_blank" rel="noreferrer">Facebook</a>}
         {!c.whatsapp && !c.direccion && !c.instagram && !c.facebook && <span className="text-sm text-tenue">Pronto vas a ver acá los datos de contacto.</span>}
       </div>
+    </Tarjeta>
+  )
+}
+
+// ---------- Avisos ----------
+function Avisos({ d, codigos }: { d: Datos; codigos: string[] }) {
+  const [estado, setEstado] = useState<EstadoAvisos | null>(null)
+  const [ayuda, setAyuda] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
+  const [msg, setMsg] = useState('')
+  useEffect(() => { estadoAvisos().then(setEstado).catch(() => setEstado('no-soportado')) }, [])
+  if (!estado || estado === 'no-soportado') return null
+  if (estado === 'activos') {
+    return (
+      <div className="flex items-center justify-between text-sm text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-2">
+        <span>🔔 Avisos activados</span>
+        <button className="text-tenue text-xs underline" onClick={async () => { if (confirm('¿Dejar de recibir avisos en este celular?')) { await desactivarAvisos(); setEstado('pendiente') } }}>Desactivar</button>
+      </div>
+    )
+  }
+  return (
+    <Tarjeta className="border-amber-400/50! bg-amber-400/10">
+      <div className="font-bold">🔔 Recibí los avisos del club</div>
+      <p className="text-sm text-zinc-300 mt-1">Citaciones nuevas, partidos suspendidos, resultados y comunicados, directo en tu celular.</p>
+      {estado === 'instalar-iphone' && <>
+        <p className="text-sm mt-2">En iPhone, primero agregá la app a la pantalla de inicio y abrila desde ahí:</p>
+        <ol className="text-sm list-decimal pl-5 mt-1 text-zinc-300">
+          <li>Tocá <b>Compartir</b> (el cuadrado con la flecha ↑) abajo en Safari.</li>
+          <li>Elegí <b>“Agregar a pantalla de inicio”</b>.</li>
+          <li>Abrí la app desde el ícono nuevo y tocá acá <b>Activar avisos</b>.</li>
+        </ol>
+      </>}
+      {estado === 'bloqueados' && <>
+        <p className="text-sm mt-2">Los avisos están bloqueados para esta app. Para habilitarlos:</p>
+        <button className="text-sm underline text-amber-200" onClick={() => setAyuda(!ayuda)}>{ayuda ? 'Ocultar' : 'Ver cómo'}</button>
+        {ayuda && <ul className="text-sm list-disc pl-5 mt-1 text-zinc-300">
+          <li><b>Android:</b> mantené apretado el ícono de la app → Información de la app → Notificaciones → Permitir.</li>
+          <li><b>iPhone:</b> Ajustes → Notificaciones → buscá la app del club → Permitir notificaciones.</li>
+        </ul>}
+      </>}
+      {estado === 'pendiente' && <Boton className="w-full mt-3" disabled={ocupado || (!d.vapid && !modoPrueba)} onClick={async () => {
+        setOcupado(true); setMsg('')
+        try { setEstado(await activarAvisos(codigos, d.vapid ?? '')) } catch (e) { setMsg(e instanceof Error ? e.message : 'No se pudieron activar los avisos.') } finally { setOcupado(false) }
+      }}>{ocupado ? 'Activando…' : 'Activar avisos'}</Boton>}
+      {msg && <p className="text-rojo-claro text-sm mt-2">{msg}</p>}
     </Tarjeta>
   )
 }
