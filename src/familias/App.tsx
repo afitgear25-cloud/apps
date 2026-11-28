@@ -96,6 +96,12 @@ export default function App() {
     }
   }, [actualizarG])
 
+  // Antes de entrar: nombre y escudo del club para la pantalla de ingreso.
+  const [clubPublico, setClubPublico] = useState<Datos['club'] | undefined>()
+  useEffect(() => {
+    if (!leer().codigos.length) api.datos([]).then((d) => setClubPublico(d.club)).catch(() => {})
+  }, [])
+
   useEffect(() => {
     void cargar()
     const alVolver = () => { if (document.visibilityState === 'visible') void cargar() }
@@ -110,7 +116,7 @@ export default function App() {
     await cargar()
   }
 
-  if (!g.codigos.length || !datos) return <Ingreso club={datos?.club ?? g.cache?.club} onEntrar={entrar} error={error} cargando={cargando && !!g.codigos.length} />
+  if (!g.codigos.length || !datos) return <Ingreso club={datos?.club ?? g.cache?.club ?? clubPublico}onEntrar={entrar} error={error} cargando={cargando && !!g.codigos.length} />
 
   const equipo = datos.equipos.find((e) => e.equipoId === g.activo) ?? datos.equipos[0]
   return (
