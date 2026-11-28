@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { actualizar, useDB, useUsuario } from '../data/store'
-import type { Asignacion, DB } from '../data/types'
+import type { Asignacion, Cancha, DB } from '../data/types'
 import { chocan, equipos, nombreEquipo } from '../data/logic'
 import { DIAS, DIAS_CORTO, colorDe, uid } from '../lib/util'
 import { exportar } from '../lib/excel'
@@ -8,21 +8,30 @@ import { Boton, Campo, Modal, Tarjeta, Titulo, Vacio } from '../components/ui'
 import { CanchaSVG, type Ocupante } from '../components/CanchaSVG'
 
 const HORAS = Array.from({ length: 31 }, (_, i) => `${String(8 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
+/** Nombre corto para que entre en la cancha: "Inf 2014", "Juv 2010", "1ra 2006". */
 const corto = (db: DB, equipoId: string) => {
   const n = nombreEquipo(db, equipoId)
-  return n.startsWith('Primera') ? `1ra ${n.split(' ').pop()}` : n.split(' ').pop()!
+  const anio = n.split(' ').pop()!
+  const div = n.slice(0, -anio.length).trim()
+  const abrev = /^primera/i.test(div) ? '1ra' : /^pre/i.test(div) ? 'Preinf' : div.slice(0, 3)
+  return `${abrev} ${anio}`.trim()
 }
 
-function ocupacion(db: DB, asigs: Asignacion[], resaltar?: string[]) {
+function ocupacion(db: DB, asigs: Asignacion[], mios?: string[]) {
   const o: Record<string, Ocupante[]> = {}
-  for (const a of asigs) for (const z of a.zonas) (o[z] ??= []).push({ texto: corto(db, a.equipoId), color: resaltar && !resaltar.includes(a.equipoId) ? '#3f3f46' : colorDe(a.equipoId) })
+  for (const a of asigs) for (const z of a.zonas) (o[z] ??= []).push({ texto: corto(db, a.equipoId), color: colorDe(a.equipoId), resaltar: mios?.includes(a.equipoId) })
   return o
 }
+
+const masHora = (h: string, n: number) => HORAS[Math.min(HORAS.length - 1, HORAS.indexOf(h) + n)] ?? h
+
+interface Asignando { desde: string; hasta: string; equipoId: string; sel: Record<string, string[]> }
 
 export function Canchas() {
   const db = useDB()
   const u = useUsuario()!
   const esCoord = u.rol === 'coordinacion'
+  const permitidos = esCoord ? equipos(db).map((e) => e.id) : u.equipos
   const [dia, setDia] = useState(new Date().getDay())
   const delDia = db.asignaciones.filter((a) => a.dia === dia).sort((a, b) => a.desde.localeCompare(b.desde))
   const [hora, setHora] = useState(() => {
@@ -31,52 +40,110 @@ export function Canchas() {
     return HORAS.includes(h) ? h : '18:00'
   })
   const [form, setForm] = useState<Asignacion | null>(null)
-  const enHora = delDia.filter((a) => a.desde <= hora && hora < a.hasta)
+  const [asig, setAsig] = useState<Asignando | null>(null)
   const puedeEditar = (a: Asignacion) => esCoord || u.equipos.includes(a.equipoId)
+
+  // Qué se ve en las canchas: en "ver", lo que hay a esa hora; al asignar, todo lo que se superpone con el horario elegido.
+  const visibles = asig
+    ? delDia.filter((a) => a.desde < asig.hasta && asig.desde < a.hasta)
+    : delDia.filter((a) => a.desde <= hora && hora < a.hasta)
+  const mios = esCoord ? undefined : u.equipos
+
+  const tocar = (canchaId: string, zona: string) => {
+    const ocupantes = visibles.filter((a) => a.canchaId === canchaId && a.zonas.includes(zona))
+    if (asig) {
+      if (ocupantes.length) return // ocupado: no se puede elegir
+      const actual = asig.sel[canchaId] ?? []
+      setAsig({ ...asig, sel: { ...asig.sel, [canchaId]: actual.includes(zona) ? actual.filter((z) => z !== zona) : [...actual, zona] } })
+    } else {
+      const a = ocupantes.find(puedeEditar)
+      if (a) setForm(structuredClone(a))
+    }
+  }
+
+  const elegidos = asig ? Object.values(asig.sel).flat().length : 0
+  const horarioValido = asig ? asig.desde < asig.hasta : false
+  const guardar = () => {
+    if (!asig) return
+    const nuevas: Asignacion[] = Object.entries(asig.sel).filter(([, z]) => z.length)
+      .map(([canchaId, zonas]) => ({ id: uid(), canchaId, dia, desde: asig.desde, hasta: asig.hasta, zonas, equipoId: asig.equipoId }))
+    const lugares = nuevas.map((n) => { const c = db.canchas.find((x) => x.id === n.canchaId)!; return `${c.nombre} (${n.zonas.map((z) => c.zonas.find((x) => x.id === z)?.nombre).join(' + ')})` }).join(', ')
+    actualizar((d) => { d.asignaciones.push(...nuevas) }, `Cancha: ${nombreEquipo(db, asig.equipoId)} ${DIAS[dia]} ${asig.desde}-${asig.hasta} en ${lugares}`)
+    setHora(asig.desde)
+    setAsig(null)
+  }
+
+  const dibujo = (c: Cancha) => (
+    <Tarjeta key={c.id}>
+      <div className="font-bold mb-2">{c.nombre}</div>
+      <CanchaSVG cancha={c} ocupacion={ocupacion(db, visibles.filter((a) => a.canchaId === c.id), mios)}
+        seleccion={asig?.sel[c.id] ?? []} onZona={(z) => tocar(c.id, z)} />
+    </Tarjeta>
+  )
 
   return (
     <>
       <Titulo sub="Cancha de 11 = 3 canchas de 9 (con redes a lo largo) · Canchas de 7 = 2 canchas de 5 cada una"
         extra={<>
           <Boton v="oscuro" onClick={() => exportar.canchas(db)}>Bajar Excel</Boton>
-          {(esCoord || u.equipos.length > 0) && <Boton onClick={() => setForm({ id: '', canchaId: 'c11', dia, desde: '18:00', hasta: '19:30', zonas: [], equipoId: esCoord ? '' : u.equipos[0] })}>+ Asignar lugar</Boton>}
+          {!asig && permitidos.length > 0 && <Boton onClick={() => setAsig({ desde: hora, hasta: masHora(hora, 3), equipoId: permitidos.length === 1 ? permitidos[0] : '', sel: {} })}>+ Asignar espacio</Boton>}
         </>}>Canchas</Titulo>
 
       <div className="flex gap-1 overflow-x-auto mb-3">
         {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-          <button key={d} onClick={() => setDia(d)} className={`px-4 py-2 rounded-xl text-sm font-bold border ${dia === d ? 'bg-rojo border-rojo' : 'border-borde text-tenue'}`}>
+          <button key={d} onClick={() => { setDia(d); if (asig) setAsig({ ...asig, sel: {} }) }} className={`px-4 py-2 rounded-xl text-sm font-bold border ${dia === d ? 'bg-rojo border-rojo' : 'border-borde text-tenue'}`}>
             {DIAS_CORTO[d]} <span className="text-xs opacity-70">({db.asignaciones.filter((a) => a.dia === d).length})</span>
           </button>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 mb-4">
-        <span className="text-sm text-tenue">Ver cómo están las canchas a las</span>
-        <select value={hora} onChange={(e) => setHora(e.target.value)} className="w-auto">{HORAS.map((h) => <option key={h}>{h}</option>)}</select>
-        <div className="flex gap-1 overflow-x-auto">
-          {[...new Set(delDia.map((a) => a.desde))].map((h) => <button key={h} onClick={() => setHora(h)} className={`text-xs px-2 py-1 rounded-lg border ${hora === h ? 'border-white' : 'border-borde text-tenue'}`}>{h}</button>)}
+      {!asig ? (
+        <div className="flex flex-wrap items-center gap-2 mb-4">
+          <span className="text-sm text-tenue">Ver cómo están las canchas el {DIAS[dia].toLowerCase()} a las</span>
+          <select value={hora} onChange={(e) => setHora(e.target.value)} className="w-auto">{HORAS.map((h) => <option key={h}>{h}</option>)}</select>
+          <div className="flex gap-1 overflow-x-auto">
+            {[...new Set(delDia.map((a) => a.desde))].map((h) => <button key={h} onClick={() => setHora(h)} className={`text-xs px-2 py-1 rounded-lg border ${hora === h ? 'border-white' : 'border-borde text-tenue'}`}>{h}</button>)}
+          </div>
+          <span className="w-full text-xs text-tenue">Oscuro = ocupado (con el nombre de la categoría) · Verde = libre{permitidos.length ? ' · Tocá un espacio ocupado por tu categoría para cambiarlo o quitarlo' : ''}</span>
         </div>
-      </div>
+      ) : (
+        <Tarjeta className="mb-4 border-rojo!">
+          <div className="font-bold mb-2">Asignar espacio · {DIAS[dia]}</div>
+          <div className="grid grid-cols-[1fr_1fr_2fr] gap-2 items-end">
+            <Campo label="1. Desde" className="mb-0!"><select value={asig.desde} onChange={(e) => setAsig({ ...asig, desde: e.target.value, sel: {} })}>{HORAS.map((h) => <option key={h}>{h}</option>)}</select></Campo>
+            <Campo label="Hasta" className="mb-0!"><select value={asig.hasta} onChange={(e) => setAsig({ ...asig, hasta: e.target.value, sel: {} })}>{HORAS.map((h) => <option key={h}>{h}</option>)}</select></Campo>
+            <Campo label="3. Categoría" className="mb-0!">
+              <select value={asig.equipoId} onChange={(e) => setAsig({ ...asig, equipoId: e.target.value })}>
+                <option value="">Elegir…</option>
+                {permitidos.map((id) => <option key={id} value={id}>{nombreEquipo(db, id)}</option>)}
+              </select>
+            </Campo>
+          </div>
+          <p className={`text-sm mt-2 ${elegidos ? 'text-white' : 'text-amber-300'}`}>
+            {!horarioValido ? 'El horario de fin tiene que ser después del de inicio.' : elegidos ? `2. Elegiste ${elegidos} espacio${elegidos > 1 ? 's' : ''}. Tocá de nuevo para sacarlo.` : '2. Tocá en las canchas los espacios verdes (libres) que va a usar.'}
+          </p>
+        </Tarjeta>
+      )}
+      {asig && (
+        <div className="fixed bottom-0 inset-x-0 z-40 bg-negro/95 backdrop-blur border-t border-rojo pb-[env(safe-area-inset-bottom)]">
+          <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-2">
+            <div className="flex-1 min-w-0 text-sm">
+              <div className="font-semibold truncate">{asig.equipoId ? nombreEquipo(db, asig.equipoId) : 'Falta elegir la categoría'}</div>
+              <div className="text-tenue text-xs">{DIAS[dia]} {asig.desde}–{asig.hasta} · {elegidos} espacio{elegidos === 1 ? '' : 's'}</div>
+            </div>
+            <Boton disabled={!horarioValido || !elegidos || !asig.equipoId} onClick={guardar}>Guardar</Boton>
+            <Boton v="oscuro" onClick={() => setAsig(null)}>Cancelar</Boton>
+          </div>
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-[1.3fr_1fr] gap-4 mb-6">
-        {db.canchas.filter((c) => c.forma === 'f11').map((c) => (
-          <Tarjeta key={c.id}>
-            <div className="font-bold mb-2">{c.nombre}</div>
-            <CanchaSVG cancha={c} ocupacion={ocupacion(db, enHora.filter((a) => a.canchaId === c.id), esCoord ? undefined : u.equipos)} />
-          </Tarjeta>
-        ))}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-1 gap-4">
-          {db.canchas.filter((c) => c.forma !== 'f11').map((c) => (
-            <Tarjeta key={c.id}>
-              <div className="font-bold mb-2">{c.nombre}</div>
-              <CanchaSVG cancha={c} ocupacion={ocupacion(db, enHora.filter((a) => a.canchaId === c.id), esCoord ? undefined : u.equipos)} />
-            </Tarjeta>
-          ))}
-        </div>
+        <div className="flex flex-col gap-4">{db.canchas.filter((c) => c.forma === 'f11').map(dibujo)}</div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-1 gap-4">{db.canchas.filter((c) => c.forma !== 'f11').map(dibujo)}</div>
       </div>
 
-      <h2 className="font-bold mb-2">Todo el {DIAS[dia].toLowerCase()}</h2>
-      {!delDia.length && <Vacio>No hay lugares asignados este día.</Vacio>}
+      <h2 className={`font-bold mb-2 ${asig ? 'opacity-50' : ''}`}>Todo el {DIAS[dia].toLowerCase()}</h2>
+      {!delDia.length && <Vacio>No hay espacios asignados este día.</Vacio>}
       <div className="grid md:grid-cols-3 gap-3">
         {db.canchas.map((c) => {
           const lista = delDia.filter((a) => a.canchaId === c.id)
@@ -106,7 +173,8 @@ export function Canchas() {
         })}
       </div>
 
-      {form && <FormAsignacion db={db} inicial={form} equiposPermitidos={esCoord ? equipos(db).map((e) => e.id) : u.equipos} onClose={() => setForm(null)} />}
+      {asig && <div className="h-20" />}
+      {form && <FormAsignacion db={db} inicial={form} equiposPermitidos={permitidos} onClose={() => setForm(null)} />}
     </>
   )
 }
@@ -128,7 +196,7 @@ function FormAsignacion({ db, inicial, equiposPermitidos, onClose }: { db: DB; i
   }
 
   return (
-    <Modal titulo={inicial.id ? 'Editar lugar en la cancha' : 'Asignar lugar en la cancha'} onClose={onClose}>
+    <Modal titulo={inicial.id ? 'Cambiar o quitar espacio' : 'Asignar espacio'} onClose={onClose}>
       <Campo label="Equipo">
         <select value={a.equipoId} onChange={(e) => set('equipoId', e.target.value)}>
           <option value="">Elegí el equipo…</option>
