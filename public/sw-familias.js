@@ -1,5 +1,5 @@
 // Service worker de la app de familias: guarda la app para que abra sin señal.
-const CACHE = 'familias-v3';
+const CACHE = 'familias-v4';
 // Safari no acepta respuestas que vienen de una redirección (por ejemplo "/" → "/familias.html"):
 // en ese caso se devuelve una redirección limpia para que el navegador la siga.
 const limpio = (res) => (res.redirected ? Response.redirect(res.url, 302) : res);

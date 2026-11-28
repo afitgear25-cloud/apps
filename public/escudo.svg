@@ -1,5 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">
-  <path d="M50 4 L94 18 V58 C94 88 72 106 50 116 C28 106 6 88 6 58 V18 Z" fill="#0b0b0c" stroke="#ffffff" stroke-width="4"/>
-  <path d="M50 12 L86 24 V58 C86 82 68 98 50 106 Z" fill="#c8102e"/>
-  <text x="50" y="72" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">ESCUDO</text>
+  <defs>
+    <clipPath id="c"><path d="M50 10 L88 20 V56 C88 83 70 99 50 109 C30 99 12 83 12 56 V20 Z"/></clipPath>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9d9de"/></linearGradient>
+  </defs>
+  <path d="M50 3 L95 15 V56 C95 89 74 106 50 117 C26 106 5 89 5 56 V15 Z" fill="url(#g)"/>
+  <path d="M50 7 L91 17.8 V56 C91 86 71.5 102.5 50 112.6 C28.5 102.5 9 86 9 56 V17.8 Z" fill="#08080a"/>
+  <g clip-path="url(#c)">
+    <rect x="0" y="0" width="100" height="120" fill="#08080a"/>
+    <g fill="#d4112f">
+      <rect x="12" y="55" width="12.6" height="60"/>
+      <rect x="37.4" y="55" width="12.6" height="60"/>
+      <rect x="50" y="55" width="12.6" height="60"/>
+      <rect x="75.4" y="55" width="12.6" height="60"/>
+    </g>
+    <rect x="0" y="51" width="100" height="4" fill="#ffffff"/>
+    <rect x="0" y="55" width="100" height="1.5" fill="#08080a" opacity=".5"/>
+  </g>
+  <path d="M50 14.5 l2.35 4.8 5.3.77 -3.83 3.73 .9 5.27 -4.72-2.48 -4.72 2.48 .9-5.27 -3.83-3.73 5.3-.77z" fill="#e8c46a"/>
+  <text x="50" y="48.5" font-family="'Arial Black', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="900" fill="#ffffff" text-anchor="middle" letter-spacing="-0.5">CA</text>
 </svg>

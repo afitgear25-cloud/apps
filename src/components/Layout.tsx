@@ -41,11 +41,11 @@ export function Layout() {
   const [pass, setPass] = useState(false)
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="bg-negro border-b-4 border-rojo sticky top-0 z-40">
+      <header className="bg-negro/90 backdrop-blur-xl rayas sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Escudo src={db.config.escudo} className="w-11 h-11 shrink-0" />
+          <Escudo src={db.config.escudo} className="w-11 h-12 shrink-0 drop-shadow-[0_2px_10px_rgb(212_17_47/.45)]" />
           <div className="min-w-0 flex-1">
-            <div className="font-black text-lg leading-tight truncate uppercase tracking-wide">{db.config.clubNombre}</div>
+            <div className="titular text-2xl truncate">{db.config.clubNombre}</div>
             <div className="text-xs text-tenue truncate">
               <span className="text-rojo-claro font-semibold">{NOMBRE_ROL[u.rol]}</span> · <button className="hover:text-white underline-offset-2 hover:underline" onClick={() => setPass(true)} title="Cambiar mi contraseña">{u.nombre}</button> · Temporada {db.config.temporada}
             </div>
@@ -60,13 +60,14 @@ export function Layout() {
               to={m.a}
               end={m.a === '/'}
               className={({ isActive }) =>
-                `px-3 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap ${isActive ? 'bg-rojo text-white' : 'text-zinc-300 hover:bg-panel-2'}`
+                `px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider whitespace-nowrap transition ${isActive ? 'bg-gradient-to-b from-rojo to-rojo-osc text-white shadow-[0_6px_18px_-6px_rgb(212_17_47/.8)]' : 'text-zinc-400 hover:text-white hover:bg-panel-2'}`
               }
             >
               {m.texto}
             </NavLink>
           ))}
         </nav>
+        <div className="h-[3px] bg-[linear-gradient(90deg,var(--color-rojo)_0_40%,#fff_40%_60%,var(--color-rojo)_60%)]" />
       </header>
       {estado.error && (
         <div className="bg-amber-400/15 border-b border-amber-400/40 text-amber-200 text-sm">

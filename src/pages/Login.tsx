@@ -28,10 +28,13 @@ export function Login() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 bg-[radial-gradient(circle_at_top,#3a0710_0%,#0b0b0c_60%)]">
-      <Escudo src={db.config.escudo} className="w-28 h-28 mb-3 drop-shadow-[0_0_25px_rgba(200,16,46,0.45)]" />
-      <h1 className="text-3xl font-black uppercase tracking-wide text-center">{db.config.clubNombre}</h1>
-      <p className="text-tenue mb-8">Gestión del club · Temporada {db.config.temporada}</p>
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 estadio relative">
+      <div className="absolute inset-0 rayas pointer-events-none" />
+      <div className="relative flex flex-col items-center w-full">
+      <Escudo src={db.config.escudo} className="w-32 h-36 mb-4 drop-shadow-[0_0_35px_rgba(212,17,47,0.55)] entrar" />
+      <div className="text-[11px] font-bold uppercase tracking-[.3em] text-rojo-claro mb-1">Panel de gestión</div>
+      <h1 className="titular text-5xl text-center">{db.config.clubNombre}</h1>
+      <p className="text-tenue mb-8 mt-1">Temporada {db.config.temporada}</p>
 
       <div className="w-full max-w-sm">
         {!rol ? (
@@ -41,15 +44,15 @@ export function Login() {
               <button
                 key={r.rol}
                 onClick={() => { setRol(r.rol); setError(''); setUsuario(!enNube && r.rol === 'coordinacion' ? 'coordinador' : !enNube && r.rol === 'administracion' ? 'admin' : '') }}
-                className="group bg-panel border border-borde hover:border-rojo rounded-2xl px-5 py-4 text-left transition"
+                className="group vidrio hover:border-rojo! rounded-2xl px-5 py-4 text-left transition flex items-center gap-3"
               >
-                <div className="text-lg font-bold group-hover:text-rojo-claro">{NOMBRE_ROL[r.rol]}</div>
-                <div className="text-sm text-tenue">{r.desc}</div>
+                <div className="flex-1"><div className="titular text-2xl group-hover:text-rojo-claro">{NOMBRE_ROL[r.rol]}</div>
+                <div className="text-sm text-tenue">{r.desc}</div></div><span className="text-rojo-claro text-xl">›</span>
               </button>
             ))}
           </div>
         ) : (
-          <form onSubmit={entrar} className="bg-panel border border-borde rounded-2xl p-5">
+          <form onSubmit={entrar} className="vidrio rounded-2xl p-5 entrar">
             <div className="text-xs uppercase tracking-widest text-rojo-claro font-bold mb-3">{NOMBRE_ROL[rol]}</div>
             <label htmlFor="usuario">Usuario</label>
             <input id="usuario" autoComplete="username" value={usuario} onChange={(e) => setUsuario(e.target.value)} className="mb-3" autoCapitalize="none" autoFocus={enNube || rol === 'entrenador'} />
@@ -65,6 +68,7 @@ export function Login() {
             Modo prueba: coordinador / admin / martin, laura o diego — contraseña <b>1234</b>
           </p>
         )}
+      </div>
       </div>
     </div>
   )

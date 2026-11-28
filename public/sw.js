@@ -1,5 +1,5 @@
 // Service worker simple: guarda la app para que abra sin señal.
-const CACHE = 'club-v2';
+const CACHE = 'club-v3';
 // Safari no acepta respuestas que vienen de una redirección (por ejemplo "/" → "/familias.html"):
 // en ese caso se devuelve una redirección limpia para que el navegador la siga.
 const limpio = (res) => (res.redirected ? Response.redirect(res.url, 302) : res);

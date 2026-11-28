@@ -4,7 +4,7 @@ import { subirFoto, urlDeFoto } from '../data/nube'
 
 type Variante = 'rojo' | 'oscuro' | 'blanco' | 'fantasma'
 const VARIANTES: Record<Variante, string> = {
-  rojo: 'bg-rojo hover:bg-rojo-osc text-white',
+  rojo: 'bg-gradient-to-b from-rojo to-rojo-osc hover:brightness-110 text-white shadow-[0_6px_18px_-8px_rgb(212_17_47/.8)]',
   oscuro: 'bg-panel-2 hover:bg-borde text-white border border-borde',
   blanco: 'bg-white hover:bg-zinc-200 text-negro',
   fantasma: 'bg-transparent hover:bg-panel-2 text-tenue',
@@ -27,8 +27,8 @@ export function Titulo({ children, extra, sub }: { children: ReactNode; extra?: 
   return (
     <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">
-          <span className="inline-block w-1.5 h-6 bg-rojo rounded mr-2 align-[-3px]" />
+        <h1 className="titular text-4xl">
+          <span className="inline-block w-2 h-7 bg-rojo -skew-x-12 mr-2.5 align-[-2px]" />
           {children}
         </h1>
         {sub && <p className="text-tenue text-sm mt-1">{sub}</p>}
@@ -40,9 +40,9 @@ export function Titulo({ children, extra, sub }: { children: ReactNode; extra?: 
 
 export function Dato({ valor, texto, rojo }: { valor: ReactNode; texto: string; rojo?: boolean }) {
   return (
-    <Tarjeta className={rojo ? 'bg-rojo! border-rojo!' : ''}>
-      <div className="text-3xl font-black">{valor}</div>
-      <div className={`text-sm ${rojo ? 'text-white/85' : 'text-tenue'}`}>{texto}</div>
+    <Tarjeta className={rojo ? 'bg-gradient-to-br! from-rojo! to-rojo-osc! border-rojo! rayas-rojas' : ''}>
+      <div className="titular text-5xl num">{valor}</div>
+      <div className={`text-[11px] uppercase tracking-widest font-bold mt-1 ${rojo ? 'text-white/85' : 'text-tenue'}`}>{texto}</div>
     </Tarjeta>
   )
 }
