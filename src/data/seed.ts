@@ -196,6 +196,11 @@ export function crearSeed(): DB {
     ],
     citaciones: [],
     respuestas: [],
+    comunicados: [
+      { id: uid(), titulo: '¡Bienvenidos a la app del club!', texto: 'Acá vamos a publicar las novedades, citaciones y fotos de cada categoría.', equipos: [], fijado: true, fecha: new Date().toISOString(), por: 'Coordinación General' },
+    ],
+    albumes: [],
+    codigos: DIVISIONES_INICIALES.flatMap((d) => d.anios.map((a) => ({ id: `${d.id}-${a}`, equipoId: `${d.id}-${a}`, codigo: `${a}-${d.id.slice(0, 1).toUpperCase()}${String(a).slice(2)}DEMO` }))),
     registro: [],
   }
 }

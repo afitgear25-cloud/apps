@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "club-atletico-familias.vercel.app" }],
+      "destination": "/familias.html"
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import { EquipoPage } from './pages/Equipo'
 import { Jugadores, JugadorForm } from './pages/Jugadores'
 import { Calendario } from './pages/Calendario'
 import { Citaciones } from './pages/Citaciones'
+import { Comunidad } from './pages/Comunidad'
 import { Canchas } from './pages/Canchas'
 import { Materiales } from './pages/Materiales'
 import { Cuotas } from './pages/Cuotas'
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="jugadores/:id" element={<Solo area="jugadores"><JugadorForm /></Solo>} />
           <Route path="calendario" element={<Solo area="calendario"><Calendario /></Solo>} />
           <Route path="citaciones" element={<Solo area="citaciones"><Citaciones /></Solo>} />
+          <Route path="comunidad" element={<Solo area="comunidad"><Comunidad /></Solo>} />
           <Route path="canchas" element={<Solo area="canchas"><Canchas /></Solo>} />
           <Route path="materiales" element={<Solo area="materiales"><Materiales /></Solo>} />
           <Route path="cuotas" element={<Solo area="cuotas"><Cuotas /></Solo>} />

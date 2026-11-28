@@ -1,0 +1,11 @@
+{
+  "name": "Club · Familias",
+  "short_name": "Club",
+  "description": "Comunicados, citaciones, partidos y fotos del club",
+  "start_url": "./familias.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0b0c",
+  "theme_color": "#c8102e",
+  "icons": [{ "src": "escudo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

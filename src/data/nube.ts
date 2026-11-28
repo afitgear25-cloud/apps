@@ -13,7 +13,7 @@ export const sb: SupabaseClient | null = enNube
   : null
 export const DOMINIO = 'club.local'
 
-export const LISTAS = ['divisiones', 'jugadores', 'asistencias', 'pagos', 'prendas', 'materiales', 'prestamos', 'canchas', 'asignaciones', 'eventos', 'citaciones', 'respuestas'] as const
+export const LISTAS = ['divisiones', 'jugadores', 'asistencias', 'pagos', 'prendas', 'materiales', 'prestamos', 'canchas', 'asignaciones', 'eventos', 'citaciones', 'respuestas', 'comunicados', 'albumes', 'codigos'] as const
 type Lista = (typeof LISTAS)[number]
 
 export type Op =

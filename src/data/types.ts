@@ -176,6 +176,35 @@ export interface Respuesta {
   por: 'familia' | string // 'familia' o el nombre de quien la cargó
 }
 
+/** Comunicado para las familias. equipos vacío = todo el club. */
+export interface Comunicado {
+  id: string
+  titulo: string
+  texto: string
+  imagen?: string
+  equipos: string[]
+  fijado: boolean
+  fecha: string // ISO
+  por: string
+}
+
+/** Álbum de fotos para las familias. equipos vacío = todo el club. */
+export interface Album {
+  id: string
+  titulo: string
+  fecha: string // YYYY-MM-DD
+  equipos: string[]
+  fotos: string[]
+  por: string
+}
+
+/** Código de acceso de las familias a una categoría. id = equipoId. */
+export interface Codigo {
+  id: string
+  equipoId: string
+  codigo: string
+}
+
 export interface Contacto {
   whatsapp?: string
   direccion?: string
@@ -214,5 +243,8 @@ export interface DB {
   eventos: Evento[]
   citaciones: Citacion[]
   respuestas: Respuesta[]
+  comunicados: Comunicado[]
+  albumes: Album[]
+  codigos: Codigo[]
   registro: Registro[]
 }
