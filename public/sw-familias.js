@@ -1,14 +1,20 @@
 // Service worker de la app de familias: guarda la app para que abra sin señal.
-const CACHE = 'familias-v2';
+const CACHE = 'familias-v3';
+// Safari no acepta respuestas que vienen de una redirección (por ejemplo "/" → "/familias.html"):
+// en ese caso se devuelve una redirección limpia para que el navegador la siga.
+const limpio = (res) => (res.redirected ? Response.redirect(res.url, 302) : res);
+
 self.addEventListener('install', () => { self.skipWaiting(); });
-self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        if (res.redirected) return limpio(res);
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
         return res;
       })
       .catch(() => caches.match(e.request).then((r) => r || caches.match('./familias.html')))
