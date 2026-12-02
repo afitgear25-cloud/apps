@@ -27,6 +27,7 @@
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 88px;
+    @apply motion-reduce:scroll-auto;
   }
   body {
     @apply bg-paper font-body text-ink antialiased;
@@ -46,5 +47,45 @@
   }
   .field:focus {
     @apply border-green shadow-[0_0_0_3px_var(--color-green-tint)] outline-none;
+  }
+
+  /* Botones: acción principal y secundaria, iguales en toda la página. */
+  .btn-primary {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-2 border-green bg-green px-6 py-3 font-semibold text-white no-underline transition-colors hover:border-green-deep hover:bg-green-deep motion-reduce:transition-none;
+  }
+  .btn-outline {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-2 border-green bg-transparent px-6 py-3 font-semibold text-green no-underline transition-colors hover:bg-green-tint motion-reduce:transition-none;
+  }
+
+  .nav-link {
+    @apply text-sm font-medium text-ink no-underline hover:text-green hover:underline hover:underline-offset-4;
+  }
+  .section-title {
+    @apply mb-2 text-[clamp(1.9rem,3.2vw,2.4rem)] leading-tight font-medium;
+  }
+  .dot-item {
+    @apply relative pl-7 before:absolute before:top-[0.45em] before:left-0 before:size-3.5 before:rounded-[8px_8px_6px_6px] before:bg-rose;
+  }
+
+  /* Pasos de compra: el número indica el orden real del proceso. */
+  .step-card {
+    @apply grid content-start gap-2 rounded-[20px] border border-line bg-card p-6;
+  }
+  .step-num {
+    @apply grid size-9 place-items-center rounded-full bg-marigold font-display text-lg font-bold text-ink;
+  }
+
+  /* Armá tu mate */
+  .builder-group {
+    @apply m-0 flex flex-wrap gap-2.5 border-0 p-0;
+  }
+  .builder-legend {
+    @apply mb-2.5 w-full p-0 text-sm font-semibold text-ink;
+  }
+  .opt-pill {
+    @apply inline-flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] border-line bg-card px-4 text-sm font-medium text-ink peer-checked:border-green peer-checked:bg-green peer-checked:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-marigold;
+  }
+  .opt-swatch {
+    @apply grid size-11 cursor-pointer place-items-center rounded-full border-[1.5px] border-line bg-card peer-checked:border-green peer-checked:ring-2 peer-checked:ring-green peer-checked:ring-offset-2 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-marigold;
   }
 }

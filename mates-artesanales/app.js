@@ -1,26 +1,217 @@
 (function () {
   "use strict";
 
-  const fmt = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 
-  // Clases reutilizables (un solo lugar para cada patrón)
+  // Clases que se repiten en el HTML generado: un solo lugar para cambiarlas.
   const CLS = {
-    chipOn: "border-green bg-green text-white",
-    chipOff: "border-line bg-card text-ink",
+    chip: "min-h-11 cursor-pointer rounded-full border-[1.5px] px-4.5 text-sm font-medium",
+    chipOn: ["border-green", "bg-green", "text-white"],
+    chipOff: ["border-line", "bg-card", "text-ink"],
     card: "flex flex-col overflow-hidden rounded-[20px] border border-line bg-card shadow-soft",
-    media: "grid aspect-square place-items-center bg-paper-2 p-4.5",
     price: "m-0 text-lg font-bold text-green-deep",
     priceNote: "ml-1 text-sm font-medium text-ink-soft",
-    btnPrimary: "inline-flex items-center justify-center rounded-full bg-green px-6 py-3.5 font-semibold text-white no-underline hover:bg-green-deep",
-    btnSmall: "inline-flex items-center rounded-full bg-green px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-green-deep",
+    btnSmall: "inline-flex min-h-10 items-center rounded-full bg-green px-4 text-sm font-semibold text-white no-underline hover:bg-green-deep",
+    linkSmall: "inline-flex min-h-10 items-center rounded-full px-3 text-sm font-semibold text-green underline-offset-4 hover:underline",
     badge: "inline-block rounded-full bg-marigold px-3.5 py-1 text-sm font-semibold text-ink",
+    promoTones: ["bg-sky-tint", "bg-rose/30", "bg-marigold/25"],
   };
 
-  // ---------- Ilustración SVG de un mate (se usa si no hay foto) ----------
+  // Paletas para ilustrar mates de la planilla que todavía no tienen foto.
+  const FALLBACK_STYLES = [
+    { body: "#F6E3C6", accent: "#E9836F", pattern: "flores", shape: "calabaza" },
+    { body: "#CFE6F2", accent: "#F2B84B", pattern: "dibujos", shape: "ceramica" },
+    { body: "#3E5C4A", accent: "#F4B6B0", pattern: "flores", shape: "calabaza" },
+    { body: "#F4D9D3", accent: "#3E5C4A", pattern: "flores", shape: "madera" },
+  ];
+
+  /* =====================================================================
+     Utilidades
+     ===================================================================== */
+
   /**
-   * Dibuja una flor simple de cinco pétalos; es el motivo base de las ilustraciones.
+   * Evita que un texto cargado en la planilla rompa el HTML o inyecte código.
+   */
+  function escapeHTML(str) {
+    return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  /**
+   * Descarta links peligrosos (javascript:, data:) que alguien pudiera pegar en la planilla.
+   */
+  function safeUrl(url) {
+    const u = String(url ?? "").trim();
+    if (!u || /^\s*(javascript|data|vbscript):/i.test(u)) return "";
+    return u;
+  }
+
+  /**
+   * Convierte un link de Google Drive en una imagen que el navegador puede mostrar,
+   * porque el link de "compartir" abre una página, no la foto.
+   */
+  function imageUrl(url) {
+    const u = safeUrl(url);
+    if (!/drive\.google\.com/.test(u)) return u;
+    const m = u.match(/\/d\/([\w-]{10,})/) || u.match(/[?&]id=([\w-]{10,})/);
+    return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1200` : u;
+  }
+
+  /**
+   * Arma el link de WhatsApp con el mensaje ya escrito: todas las consultas llegan por ahí.
+   */
+  function waLink(message) {
+    return `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(message)}`;
+  }
+
+  /**
+   * Muestra el precio con formato argentino o invita a consultar si no está cargado.
+   */
+  function priceText(p) {
+    return Number.isFinite(p.price) && p.price > 0 ? money.format(p.price) : "Consultar precio";
+  }
+
+  /**
+   * Oscurece un color para el borde y la boca del mate, así la ilustración tiene volumen.
+   */
+  function darken(hex, amount = 0.14) {
+    const n = parseInt(hex.replace("#", ""), 16);
+    const ch = (shift) => Math.round(((n >> shift) & 255) * (1 - amount));
+    return `rgb(${ch(16)}, ${ch(8)}, ${ch(0)})`;
+  }
+
+  /* =====================================================================
+     Planilla de Google
+     ===================================================================== */
+
+  /**
+   * Lee el CSV que devuelve Google Sheets, respetando comas y saltos dentro de comillas.
+   */
+  function parseCSV(text) {
+    const rows = [];
+    let row = [];
+    let field = "";
+    let quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+        else if (c === '"') quoted = false;
+        else field += c;
+      } else if (c === '"') quoted = true;
+      else if (c === ",") { row.push(field); field = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(field); rows.push(row); row = []; field = "";
+      } else field += c;
+    }
+    if (field || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  /**
+   * Normaliza los encabezados ("Nota precio", "Foto 2") para que no importen tildes ni mayúsculas.
+   */
+  function headerKey(h) {
+    return h.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
+  }
+
+  /**
+   * Convierte las filas del CSV en objetos usando la primera fila como nombres de columna.
+   */
+  function rowsToObjects(rows) {
+    const [head, ...body] = rows;
+    if (!head) return [];
+    const keys = head.map(headerKey);
+    return body
+      .filter((r) => r.some((cell) => cell.trim()))
+      .map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? "").trim()])));
+  }
+
+  /**
+   * Descarga una pestaña de la planilla publicada; así Amora actualiza todo sin tocar la página.
+   */
+  async function fetchTab(tab) {
+    const custom = SHEET.urls && SHEET.urls[tab];
+    const url = custom || `https://docs.google.com/spreadsheets/d/${SHEET.id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET.tabs[tab])}`;
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error(`No se pudo leer la pestaña ${tab}`);
+    return rowsToObjects(parseCSV(await res.text()));
+  }
+
+  /**
+   * Traduce una fila de la pestaña "productos" al formato que usa la página.
+   */
+  function mapProduct(r, i) {
+    const digits = (r.precio || "").replace(/[^\d]/g, "");
+    return {
+      name: r.nombre,
+      category: r.categoria || "Otros",
+      price: digits ? Number(digits) : NaN,
+      priceNote: r.notaprecio || "",
+      short: r.descripcion || "",
+      details: r.detalles || r.descripcion || "",
+      images: [r.foto, r.foto2, r.foto3, r.foto4].map(imageUrl).filter(Boolean),
+      available: !/^(no|agotado|sin stock)/i.test(r.disponible || ""),
+      style: FALLBACK_STYLES[i % FALLBACK_STYLES.length],
+    };
+  }
+
+  /**
+   * Traduce una fila de "promos": las propias van en la franja y las de aliados en su sección.
+   */
+  function mapPromo(r) {
+    return {
+      type: /alia|amig|negocio/i.test(r.tipo || "") ? "aliado" : "propia",
+      title: r.titulo, text: r.texto || "", button: r.boton || "", link: r.link || "", image: r.imagen || "",
+    };
+  }
+
+  /**
+   * Traduce una fila de "talleres" al formato de las tarjetas de inscripción.
+   */
+  function mapWorkshop(r) {
+    const digits = (r.precio || "").replace(/[^\d]/g, "");
+    return {
+      title: r.titulo, date: r.fecha || "", time: r.horario || "", place: r.lugar || "",
+      price: digits ? Number(digits) : NaN, spots: r.cupos || "", description: r.descripcion || "",
+    };
+  }
+
+  /**
+   * Junta productos, promos y talleres: de la planilla si está configurada, si no los ejemplos.
+   * Si una pestaña falla, se usan los ejemplos de esa parte para que la página nunca quede vacía.
+   */
+  async function loadData() {
+    const samples = {
+      products: SAMPLE_PRODUCTS.map((p) => ({ ...p, images: p.images.map(imageUrl) })),
+      promos: SAMPLE_PROMOS,
+      workshops: SAMPLE_WORKSHOPS,
+    };
+    if (!SHEET.id && !SHEET.urls) return samples;
+
+    const [prod, promo, work] = await Promise.allSettled(["productos", "promos", "talleres"].map(fetchTab));
+    return {
+      products: prod.status === "fulfilled" ? prod.value.filter((r) => r.nombre).map(mapProduct) : samples.products,
+      promos: promo.status === "fulfilled" ? promo.value.filter((r) => r.titulo).map(mapPromo) : samples.promos,
+      workshops: work.status === "fulfilled" ? work.value.filter((r) => r.titulo && r.fecha).map(mapWorkshop) : [],
+    };
+  }
+
+  /* =====================================================================
+     Ilustración del mate (vista previa y productos sin foto)
+     ===================================================================== */
+
+  const SHAPES = {
+    calabaza: { body: "M60 66 C40 120 50 200 120 204 C190 200 200 120 180 66 Z", rimY: 66, rimRx: 60, hw: 50 },
+    madera: { body: "M64 66 L78 194 Q120 210 162 194 L176 66 Z", rimY: 66, rimRx: 56, hw: 42 },
+    ceramica: { body: "M66 72 L66 190 Q120 208 174 190 L174 72 Z", rimY: 72, rimRx: 54, hw: 42 },
+    vidrio: { body: "M80 50 L80 194 Q120 208 160 194 L160 50 Z", rimY: 50, rimRx: 40, hw: 30 },
+  };
+
+  /**
+   * Dibuja una flor de cinco pétalos: es el motivo más pedido en los mates de Amora.
    */
   function flower(x, y, petal, r) {
     let s = "";
@@ -32,352 +223,455 @@
   }
 
   /**
-
-   * Genera una ilustración del mate para mostrar algo lindo mientras no haya foto real.
-
+   * Genera el SVG de un mate según forma, colores y diseño, para que la clienta
+   * vea una idea de su pedido antes de consultar.
    */
-
-  function mateSVG(p) {
-    const st = p.style;
+  function drawMate({ shape = "calabaza", body, accent, pattern, text = "" }, label = "Ilustración de un mate") {
+    const sh = SHAPES[shape] || SHAPES.calabaza;
+    const rim = darken(body);
+    const leaf = body.toLowerCase() === "#3e5c4a" ? "#F2B84B" : "#7FA98B";
+    const r = sh.hw < 40 ? 7.5 : 9;
+    const word = text.trim();
     let deco = "";
-    if (st.pattern === "flores") {
-      const spots = [[104, 112], [146, 98], [132, 150], [92, 158], [158, 178], [120, 190]];
-      spots.forEach(([x, y], i) => {
-        deco += flower(x, y, i % 2 ? st.accent : "#FFFFFF", 9);
-        deco += `<path d="M${x} ${y + 12} q-4 10 2 18" stroke="${st.leaf}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-      });
-    } else if (st.pattern === "dibujos") {
-      deco += `<circle cx="120" cy="120" r="20" fill="${st.accent}"/>`;
+
+    if (pattern === "flores") {
+      const spots = [[-0.34, 112], [0.5, 102], [0.22, 150], [-0.56, 160], [0.62, 178], [-0.08, 190]];
+      spots
+        .filter(([, y]) => !word || y > 118)
+        .forEach(([dx, y], i) => {
+          const x = Math.round(120 + dx * sh.hw);
+          deco += flower(x, y, i % 2 ? accent : "#FFFFFF", r);
+          deco += `<path d="M${x} ${y + r + 3} q-4 8 2 15" stroke="${leaf}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+        });
+    } else if (pattern === "dibujos") {
+      const sun = sh.hw < 40 ? 15 : 20;
+      deco += `<circle cx="120" cy="138" r="${sun}" fill="${accent}"/>`;
       for (let i = 0; i < 8; i++) {
         const a = (i * Math.PI) / 4;
-        deco += `<line x1="${120 + Math.cos(a) * 30}" y1="${120 + Math.sin(a) * 30}" x2="${120 + Math.cos(a) * 42}" y2="${120 + Math.sin(a) * 42}" stroke="${st.accent}" stroke-width="4" stroke-linecap="round"/>`;
+        deco += `<line x1="${(120 + Math.cos(a) * sun * 1.5).toFixed(1)}" y1="${(138 + Math.sin(a) * sun * 1.5).toFixed(1)}" x2="${(120 + Math.cos(a) * sun * 2.05).toFixed(1)}" y2="${(138 + Math.sin(a) * sun * 2.05).toFixed(1)}" stroke="${accent}" stroke-width="4" stroke-linecap="round"/>`;
       }
-      deco += `<path d="M76 178 q11 -12 22 0 t22 0 t22 0 t22 0" stroke="${st.accent}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-    } else {
-      deco += `<text x="120" y="150" text-anchor="middle" font-size="84" font-family="Fraunces, Georgia, serif" font-weight="700" fill="${st.accent}">${escapeHTML(st.initial || "•")}</text>`;
+      const seg = Math.round((sh.hw * 1.6) / 4);
+      deco += `<path d="M${120 - seg * 2} 186 q${seg / 2} -10 ${seg} 0 t${seg} 0 t${seg} 0 t${seg} 0" stroke="${accent}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    } else if (pattern === "libre") {
+      deco += `<circle cx="120" cy="140" r="${Math.round(sh.hw * 0.62)}" fill="none" stroke="${accent}" stroke-width="3" stroke-dasharray="6 7"/>`;
+      deco += `<text x="120" y="154" text-anchor="middle" font-size="40" font-family="Fraunces, Georgia, serif" font-weight="700" fill="${accent}">?</text>`;
     }
+
+    if (word) {
+      const big = pattern === "nombre";
+      const size = big ? Math.min(78, Math.floor((sh.hw * 1.8) / (word.length * 0.58))) : Math.min(22, Math.floor((sh.hw * 1.8) / (word.length * 0.55)));
+      const y = big ? 148 : sh.rimY + 38;
+      deco += `<text x="120" y="${y}" text-anchor="middle" font-size="${size}" font-family="Fraunces, Georgia, serif" font-weight="700" fill="${accent}">${escapeHTML(word)}</text>`;
+    }
+
+    const top = Math.max(14, sh.rimY - 48);
     return `
-      <svg viewBox="0 0 240 240" role="img" aria-label="Ilustración de ${escapeHTML(p.name)}">
+      <svg viewBox="0 0 240 240" role="img" aria-label="${escapeHTML(label)}">
         <ellipse cx="120" cy="222" rx="72" ry="9" fill="rgba(46,42,38,.10)"/>
-        <path d="M122 14 L134 58" stroke="#C9B79C" stroke-width="7" stroke-linecap="round"/>
-        <circle cx="122" cy="12" r="8" fill="#C9B79C"/>
-        <path d="M60 66 C40 120 50 200 120 204 C190 200 200 120 180 66 Z" fill="${st.body}" stroke="${st.rim}" stroke-width="3"/>
-        <ellipse cx="120" cy="66" rx="60" ry="12" fill="${st.rim}"/>
+        <path d="M122 ${top} L134 ${sh.rimY - 6}" stroke="#C9B79C" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="122" cy="${top - 2}" r="8" fill="#C9B79C"/>
+        <path d="${sh.body}" fill="${body}" stroke="${rim}" stroke-width="3"/>
+        <ellipse cx="120" cy="${sh.rimY}" rx="${sh.rimRx}" ry="12" fill="${rim}"/>
         ${deco}
       </svg>`;
   }
 
-  /**
-
-   * Evita que textos cargados en data.js rompan el HTML o inyecten código.
-
-   */
-
-  function escapeHTML(str) {
-    return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
+  /* =====================================================================
+     Datos generales del sitio
+     ===================================================================== */
 
   /**
-
-   * Arma el link de WhatsApp con el mensaje escrito, porque todas las consultas llegan por ahí.
-
-   */
-
-  function waLink(message) {
-    return `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(message)}`;
-  }
-
-  // ---------- Datos del sitio ----------
-  /**
-   * Vuelca nombre, WhatsApp y redes de data.js en la página para editar todo en un solo lugar.
+   * Vuelca nombre, lugar, WhatsApp y redes de data.js en toda la página.
    */
   function applySiteData() {
     $$("[data-site='name']").forEach((el) => (el.textContent = SITE.name));
-    $$("[data-wa='general']").forEach((el) => (el.href = waLink(`Hola! Vi tu sitio de ${SITE.name} y quería hacer una consulta.`)));
+    $$("[data-site='place']").forEach((el) => (el.textContent = SITE.place));
+    $$("[data-wa='general']").forEach((el) => (el.href = waLink(`Hola ${SITE.name}! Vi la página y quería hacer una consulta.`)));
     $("#year").textContent = new Date().getFullYear();
-    document.title = `${SITE.name}: mates pintados a mano`;
 
     const links = [
-      { label: "WhatsApp", href: waLink("Hola! Quiero hacer una consulta."), external: true },
-      { label: "Instagram", href: SITE.instagram, external: true },
-      { label: "Facebook", href: SITE.facebook, external: true },
-      { label: "Email", href: `mailto:${SITE.email}`, external: false },
-    ];
+      { label: "Escribir por WhatsApp", href: waLink(`Hola ${SITE.name}! Quería hacer una consulta.`), main: true },
+      SITE.instagram && { label: `Instagram ${SITE.instagramUser || ""}`.trim(), href: SITE.instagram },
+      SITE.facebook && { label: "Facebook", href: SITE.facebook },
+    ].filter(Boolean);
     $("#social-links").innerHTML = links
-      .map((l) => `<li><a class="inline-block rounded-full bg-green-tint px-4 py-2 text-sm font-semibold text-green-deep no-underline hover:bg-green hover:text-white" href="${l.href}" ${l.external ? 'target="_blank" rel="noopener"' : ""}>${l.label}</a></li>`)
+      .map((l) => `<li><a class="${l.main ? "btn-primary" : "btn-outline"} w-full sm:w-auto" href="${escapeHTML(l.href)}" target="_blank" rel="noopener">${escapeHTML(l.label)}</a></li>`)
       .join("");
   }
 
-  // ---------- Productos ----------
-  const CATEGORIES = [
-    { id: "todos", label: "Todos" },
-    { id: "flores", label: "Flores" },
-    { id: "dibujos", label: "Dibujos" },
-    { id: "personalizados", label: "A medida" },
-  ];
+  /* =====================================================================
+     Catálogo
+     ===================================================================== */
+
+  let PRODUCTS = [];
 
   /**
-
-   * Permite filtrar el catálogo por estilo para encontrar rápido el tipo de mate buscado.
-
+   * Usa la foto real si existe y, si no, la ilustración, para que ninguna tarjeta quede vacía.
    */
+  function productMedia(p, index = 0) {
+    const src = p.images[index];
+    if (src) return `<img class="h-full w-full object-cover" src="${escapeHTML(src)}" alt="${escapeHTML(p.name)}" loading="lazy" referrerpolicy="no-referrer">`;
+    return drawMate(p.style, `Ilustración de ${p.name}`);
+  }
 
+  /**
+   * Crea los filtros a partir de las categorías que haya en la planilla.
+   */
   function renderFilters() {
+    const cats = ["Todos", ...new Set(PRODUCTS.map((p) => p.category))];
     const wrap = $("#filtros");
-    const chipBase = "rounded-full border-[1.5px] px-4.5 py-2.5 text-sm font-medium cursor-pointer";
-    wrap.innerHTML = CATEGORIES.map(
-      (c, i) => `<button type="button" class="${chipBase} ${i === 0 ? CLS.chipOn : CLS.chipOff}" data-cat="${c.id}" aria-pressed="${i === 0}">${c.label}</button>`
-    ).join("");
-    wrap.addEventListener("click", (e) => {
+    wrap.hidden = cats.length < 3;
+    wrap.innerHTML = cats
+      .map((c, i) => `<button type="button" class="${CLS.chip} ${(i === 0 ? CLS.chipOn : CLS.chipOff).join(" ")}" data-cat="${escapeHTML(c)}" aria-pressed="${i === 0}">${escapeHTML(c)}</button>`)
+      .join("");
+    wrap.onclick = (e) => {
       const btn = e.target.closest("button[data-cat]");
       if (!btn) return;
       $$("button[data-cat]", wrap).forEach((b) => {
         const on = b === btn;
         b.setAttribute("aria-pressed", String(on));
-        b.classList.toggle("bg-green", on);
-        b.classList.toggle("border-green", on);
-        b.classList.toggle("text-white", on);
-        b.classList.toggle("bg-card", !on);
-        b.classList.toggle("border-line", !on);
-        b.classList.toggle("text-ink", !on);
+        CLS.chipOn.forEach((c) => b.classList.toggle(c, on));
+        CLS.chipOff.forEach((c) => b.classList.toggle(c, !on));
       });
       renderProducts(btn.dataset.cat);
-    });
+    };
   }
 
   /**
-
-   * Usa la foto real si existe y, si no, la ilustración, para que ninguna tarjeta quede vacía.
-
+   * Muestra las tarjetas del catálogo según el filtro elegido.
    */
-
-  function productMedia(p) {
-    if (p.image) {
-      return `<img class="h-full w-full object-cover" src="${escapeHTML(p.image)}" alt="${escapeHTML(p.name)}" loading="lazy">`;
-    }
-    return `<div class="h-full w-full">${mateSVG(p)}</div>`;
-  }
-
-  /**
-
-   * Muestra el catálogo según el filtro elegido, con precio y botón de consulta.
-
-   */
-
-  function renderProducts(cat = "todos") {
-    const list = PRODUCTS.filter((p) => cat === "todos" || p.category === cat);
+  function renderProducts(cat = "Todos") {
+    const list = PRODUCTS.map((p, i) => ({ p, i })).filter(({ p }) => cat === "Todos" || p.category === cat);
     $("#product-grid").innerHTML = list
-      .map(
-        (p) => `
-        <article class="${CLS.card}${p.available ? "" : " opacity-80"}">
-          <button type="button" class="block w-full cursor-pointer text-left focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-marigold" data-id="${p.id}" aria-label="Ver detalles de ${escapeHTML(p.name)}">
-            <div class="${CLS.media}${p.available ? "" : " grayscale-[0.6]"}">${productMedia(p)}</div>
+      .map(({ p, i }) => {
+        const custom = /personaliz|a medida/i.test(p.category);
+        return `
+        <article class="${CLS.card}">
+          <button type="button" class="block w-full cursor-pointer text-left focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-marigold" data-index="${i}" aria-label="Ver fotos y detalles de ${escapeHTML(p.name)}">
+            <div class="relative grid aspect-square place-items-center overflow-hidden bg-paper-2 ${p.images[0] ? "" : "p-4.5"} ${p.available ? "" : "grayscale-[0.5]"}">
+              ${productMedia(p)}
+              ${p.images.length > 1 ? `<span class="absolute right-3 bottom-3 rounded-full bg-card/90 px-2.5 py-1 text-xs font-semibold text-ink">${p.images.length} fotos</span>` : ""}
+            </div>
             <div class="px-5 pt-4.5 pb-1.5">
-              <h3 class="mb-1">${escapeHTML(p.name)}</h3>
+              <h3 class="mb-1 text-lg">${escapeHTML(p.name)}</h3>
               <p class="mb-2.5 text-sm text-ink-soft">${escapeHTML(p.short)}</p>
-              <p class="${CLS.price}">${fmt.format(p.price)} <span class="${CLS.priceNote}">${escapeHTML(p.priceNote)}</span></p>
+              <p class="${CLS.price}">${p.priceNote ? `<span class="${CLS.priceNote} ml-0 mr-1">${escapeHTML(p.priceNote)}</span>` : ""}${priceText(p)}</p>
             </div>
           </button>
-          <div class="mt-auto px-5 pt-3 pb-5">
+          <div class="mt-auto flex flex-wrap items-center gap-1 px-5 pt-3 pb-5">
             ${p.available
-              ? `<a class="${CLS.btnSmall}" target="_blank" rel="noopener" href="${waLink(`Hola! Quiero consultar por el mate "${p.name}".`)}">Consultar</a>`
-              : `<span class="${CLS.badge}">Próximamente</span>`}
+              ? `<a class="${CLS.btnSmall}" target="_blank" rel="noopener" href="${waLink(`Hola ${SITE.name}! Quiero consultar por el mate "${p.name}".`)}">Consultar</a>`
+              : `<span class="${CLS.badge}">Agotado</span>`}
+            ${custom ? `<a class="${CLS.linkSmall}" href="#arma-tu-mate">Armar el mío</a>` : ""}
           </div>
-        </article>`
-      )
+        </article>`;
+      })
       .join("");
-    $("#product-empty").hidden = list.length > 0;
   }
 
-  // ---------- Diálogo de producto ----------
   /**
-   * Abre la ficha con más detalle para decidir la compra sin salir de la página.
+   * Abre la ficha con todas las fotos y el detalle, para decidir sin salir de la página.
    */
-  function openProduct(id) {
-    const p = PRODUCTS.find((x) => x.id === id);
+  function openProduct(index) {
+    const p = PRODUCTS[index];
     if (!p) return;
-    const dialog = $("#product-dialog");
+    const thumbs = p.images.length > 1
+      ? `<div class="mt-4 flex flex-wrap justify-center gap-2" role="group" aria-label="Fotos">
+          ${p.images.map((src, i) => `<button type="button" class="size-16 cursor-pointer overflow-hidden rounded-xl border-2 ${i === 0 ? "border-green" : "border-transparent"}" data-thumb="${i}" aria-label="Ver foto ${i + 1}"><img class="h-full w-full object-cover" src="${escapeHTML(src)}" alt="" referrerpolicy="no-referrer"></button>`).join("")}
+        </div>`
+      : "";
     $("#dialog-body").innerHTML = `
       <div class="grid md:grid-cols-2">
-        <div class="grid place-items-center bg-paper-2 p-7">
-          <div class="w-[min(100%,320px)]">${productMedia(p)}</div>
+        <div class="bg-paper-2 p-6">
+          <div class="mx-auto grid aspect-square w-full max-w-[360px] place-items-center overflow-hidden rounded-2xl" id="dialog-main">${productMedia(p)}</div>
+          ${thumbs}
         </div>
         <div class="p-7">
+          <p class="mb-1 text-sm font-semibold text-green">${escapeHTML(p.category)}</p>
           <h2 class="mb-2 text-2xl" id="dialog-titulo">${escapeHTML(p.name)}</h2>
-          <p class="${CLS.price}">${fmt.format(p.price)} <span class="${CLS.priceNote}">${escapeHTML(p.priceNote)}</span></p>
+          <p class="${CLS.price}">${p.priceNote ? `<span class="${CLS.priceNote} ml-0 mr-1">${escapeHTML(p.priceNote)}</span>` : ""}${priceText(p)}</p>
           <p class="my-4 text-ink-soft">${escapeHTML(p.details)}</p>
-          ${p.available
-            ? `<a class="${CLS.btnPrimary}" target="_blank" rel="noopener" href="${waLink(`Hola! Quiero consultar por el mate "${p.name}" (${fmt.format(p.price)}).`)}">Consultar por WhatsApp</a>`
-            : `<p class="${CLS.badge}">Próximamente. Dejá tu WhatsApp y te avisamos.</p>`}
+          <div class="flex flex-wrap gap-3">
+            ${p.available
+              ? `<a class="btn-primary" target="_blank" rel="noopener" href="${waLink(`Hola ${SITE.name}! Quiero consultar por el mate "${p.name}" (${priceText(p)}).`)}">Consultar por WhatsApp</a>`
+              : `<a class="btn-primary" target="_blank" rel="noopener" href="${waLink(`Hola ${SITE.name}! Vi que el mate "${p.name}" está agotado. ¿Se puede encargar uno?`)}">Preguntar si se puede encargar</a>`}
+            <a class="btn-outline" href="#arma-tu-mate" data-close>Quiero uno personalizado</a>
+          </div>
         </div>
       </div>`;
+    const dialog = $("#product-dialog");
+    dialog.onclick = (e) => {
+      const thumb = e.target.closest("[data-thumb]");
+      if (thumb) {
+        const i = Number(thumb.dataset.thumb);
+        $("#dialog-main").innerHTML = productMedia(p, i);
+        $$("[data-thumb]", dialog).forEach((b) => {
+          b.classList.toggle("border-green", b === thumb);
+          b.classList.toggle("border-transparent", b !== thumb);
+        });
+      }
+      if (e.target === dialog || e.target.closest("[data-close]")) dialog.close();
+    };
     dialog.showModal();
   }
 
-  // ---------- Talleres ----------
-  /**
-   * Lista los talleres y llena el selector de inscripción con las mismas fechas.
-   */
-  function renderWorkshops() {
-    $("#workshop-grid").innerHTML = WORKSHOPS.map(
-      (w) => `
-      <article class="flex flex-col rounded-[20px] border border-line bg-card p-6 shadow-soft">
-        <p class="mb-1.5 text-sm font-semibold text-green">${escapeHTML(w.date)} · ${escapeHTML(w.time)}</p>
-        <h3>${escapeHTML(w.title)}</h3>
-        <p class="text-sm text-ink-soft">${escapeHTML(w.description)}</p>
-        <p class="mt-auto text-sm text-ink-soft">${escapeHTML(w.place)}</p>
-        <p class="mt-3 flex items-center justify-between border-t border-dashed border-line pt-3">
-          <span class="${CLS.price}">${fmt.format(w.price)}</span>
-          <span class="text-sm text-ink-soft">${w.spots} lugares</span>
-        </p>
-      </article>`
-    ).join("");
+  /* =====================================================================
+     Armá tu mate
+     ===================================================================== */
 
-    $("#form-inscripcion select[name='taller']").innerHTML = WORKSHOPS.map(
-      (w) => `<option value="${w.id}">${escapeHTML(w.title)} (${escapeHTML(w.date)})</option>`
-    ).join("");
-  }
-
-  // ---------- Select de consultas ----------
   /**
-   * Deja elegir el mate en la consulta para que el mensaje llegue con contexto.
+   * Crea las opciones del armador como botones de radio accesibles con teclado.
    */
-  function renderProductSelect() {
-    $("#form-consulta select[name='producto']").innerHTML =
-      `<option value="">Todavía no lo sé</option>` +
-      PRODUCTS.map((p) => `<option value="${p.id}">${escapeHTML(p.name)}</option>`).join("") +
-      `<option value="otro">Otra cosa</option>`;
-  }
+  function renderBuilderOptions() {
+    const pill = (name, value, label, checked) =>
+      `<label><input class="peer sr-only" type="radio" name="${name}" value="${escapeHTML(value)}" ${checked ? "checked" : ""}><span class="opt-pill">${escapeHTML(label)}</span></label>`;
+    const swatch = (name, value, label, checked) =>
+      `<label title="${escapeHTML(label)}"><input class="peer sr-only" type="radio" name="${name}" value="${escapeHTML(value)}" ${checked ? "checked" : ""}><span class="opt-swatch"><svg class="size-8" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="${escapeHTML(value)}" stroke="rgba(46,42,38,.15)"/></svg><span class="sr-only">${escapeHTML(label)}</span></span></label>`;
 
-  // ---------- Formularios que abren WhatsApp ----------
-  /**
-   * Muestra qué falta completar en el formulario, en vez de fallar en silencio.
-   */
-  function setError(form, msg) {
-    const el = $(".form-error", form);
-    el.textContent = msg;
-    el.hidden = !msg;
+    $("#opt-tipo").insertAdjacentHTML("beforeend", BUILDER.tipos.map((t, i) => pill("tipo", t.id, t.label, i === 0)).join(""));
+    $("#opt-fondo").insertAdjacentHTML("beforeend", BUILDER.fondos.map((c, i) => swatch("fondo", c.color, c.label, i === 1)).join(""));
+    $("#opt-diseno").insertAdjacentHTML("beforeend", BUILDER.disenos.map((d, i) => pill("diseno", d.id, d.label, i === 0)).join(""));
+    $("#opt-detalle").insertAdjacentHTML("beforeend", BUILDER.detalles.map((c, i) => swatch("detalle", c.color, c.label, i === 0)).join(""));
   }
 
   /**
-
-   * Valida el formulario y, si está completo, abre WhatsApp con el mensaje armado.
-
+   * Lee lo que eligió la clienta y lo traduce a nombres legibles para el mensaje.
    */
+  function builderState() {
+    const f = new FormData($("#builder"));
+    const tipo = BUILDER.tipos.find((t) => t.id === f.get("tipo")) || BUILDER.tipos[0];
+    const fondo = BUILDER.fondos.find((c) => c.color === f.get("fondo")) || BUILDER.fondos[0];
+    const diseno = BUILDER.disenos.find((d) => d.id === f.get("diseno")) || BUILDER.disenos[0];
+    const detalle = BUILDER.detalles.find((c) => c.color === f.get("detalle")) || BUILDER.detalles[0];
+    return { tipo, fondo, diseno, detalle, texto: (f.get("texto") || "").trim(), idea: (f.get("idea") || "").trim() };
+  }
 
-  function bindForm(form, rules) {
+  /**
+   * Redibuja la vista previa y el resumen cada vez que cambia una opción.
+   */
+  function updateBuilder() {
+    const s = builderState();
+    $("#builder-preview").innerHTML = drawMate(
+      { shape: s.tipo.shape, body: s.fondo.color, accent: s.detalle.color, pattern: s.diseno.id, text: s.texto },
+      `Vista previa: mate de ${s.tipo.label.toLowerCase()} color ${s.fondo.label.toLowerCase()}`
+    );
+    const parts = [`Mate de ${s.tipo.label.toLowerCase()}`, `fondo ${s.fondo.label.toLowerCase()}`, `${s.diseno.label.toLowerCase()} en ${s.detalle.label.toLowerCase()}`];
+    if (s.texto) parts.push(`con el texto "${s.texto}"`);
+    $("#builder-summary").textContent = parts.join(", ") + ".";
+  }
+
+  /**
+   * Conecta el armador: vista previa en vivo y envío del diseño por WhatsApp.
+   */
+  function bindBuilder() {
+    const form = $("#builder");
+    form.addEventListener("input", updateBuilder);
+    form.addEventListener("change", updateBuilder);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const data = Object.fromEntries(new FormData(form).entries());
-      const problem = rules.validate(data);
-      if (problem) {
-        setError(form, problem);
-        const field = form.querySelector(`[name='${rules.focus(data)}']`);
-        if (field) field.focus();
-        return;
-      }
-      setError(form, "");
-      window.open(waLink(rules.message(data)), "_blank", "noopener");
+      const s = builderState();
+      const lines = [
+        `Hola ${SITE.name}! Quiero consultar por un mate personalizado:`,
+        `- Tipo de mate: ${s.tipo.label}`,
+        `- Color de fondo: ${s.fondo.label}`,
+        `- Diseño: ${s.diseno.label}`,
+        `- Color de los detalles: ${s.detalle.label}`,
+      ];
+      if (s.texto) lines.push(`- Texto: ${s.texto}`);
+      if (s.idea) lines.push(`- Mi idea: ${s.idea}`);
+      window.open(waLink(lines.join("\n")), "_blank", "noopener");
     });
+    updateBuilder();
   }
 
-  bindForm($("#form-inscripcion"), {
-    validate: (d) => {
-      if (!d.nombre?.trim()) return "Escribí tu nombre para inscribirte.";
-      if (!d.telefono?.trim()) return "Dejanos un teléfono o WhatsApp para confirmarte.";
-      return "";
-    },
-    focus: (d) => (!d.nombre?.trim() ? "nombre" : "telefono"),
-    message: (d) => {
-      const w = WORKSHOPS.find((x) => x.id === d.taller);
-      return `Hola! Quiero inscribirme al taller "${w ? w.title : ""}" (${w ? w.date : ""}). Nombre: ${d.nombre}. Teléfono: ${d.telefono}. Lugares: ${d.cupos}.`;
-    },
-  });
+  /* =====================================================================
+     Promos, negocios amigos y talleres
+     ===================================================================== */
 
-  bindForm($("#form-consulta"), {
-    validate: (d) => (!d.mensaje?.trim() ? "Escribí tu consulta antes de enviar." : ""),
-    focus: () => "mensaje",
-    message: (d) => {
-      const p = PRODUCTS.find((x) => x.id === d.producto);
-      const sobre = p ? ` sobre el mate "${p.name}"` : "";
-      return `Hola! Soy ${d.nombre || "una persona"}. Tengo una consulta${sobre}: ${d.mensaje}`;
-    },
-  });
-
-  // ---------- Anuncios laterales ----------
   /**
-   * Pinta los espacios publicitarios laterales a partir de la lista de data.js.
+   * Arma el link de una promo: el que se cargó en la planilla o, si no hay, un WhatsApp sobre esa promo.
    */
-  function renderAds() {
-    const html = ADS.map(
-      (ad) => `
-      <a class="grid gap-2 rounded-[20px] border border-line border-t-6 bg-card p-5 text-ink no-underline shadow-soft" style="border-top-color:${escapeHTML(ad.color)}" href="${escapeHTML(ad.href)}">
-        <span class="text-xs text-ink-soft">Publicidad</span>
-        <strong class="font-display text-lg leading-tight text-green-deep">${escapeHTML(ad.title)}</strong>
-        <span class="text-sm text-ink-soft">${escapeHTML(ad.text)}</span>
-        <span class="mt-1 font-semibold text-green">${escapeHTML(ad.cta)}</span>
-      </a>`
-    ).join("");
-    $$(".rail").forEach((rail) => (rail.innerHTML = html));
+  function promoHref(pr) {
+    return safeUrl(pr.link) || waLink(`Hola ${SITE.name}! Quiero consultar por: ${pr.title}`);
   }
 
-  // ---------- Hero ----------
   /**
-   * Arma la composición de tres mates de la portada con los primeros productos.
+   * Muestra las promos propias en una franja deslizable y las de aliados en "Negocios amigos".
    */
-  function renderHero() {
-    const picks = [PRODUCTS[0], PRODUCTS[1], PRODUCTS[2]];
-    const pos = [
-      "-translate-x-[40%] -translate-y-[4%] -rotate-[7deg] z-10",
-      "-translate-y-[20%] scale-[1.12] z-20",
-      "translate-x-[40%] -translate-y-[2%] rotate-[8deg] z-10",
-    ];
-    $("#hero-mates").innerHTML = picks
-      .map((p, i) => `<div class="w-[36%] drop-shadow-lg ${pos[i]}">${mateSVG(p)}</div>`)
+  function renderPromos(promos) {
+    const own = promos.filter((p) => p.type === "propia");
+    const allies = promos.filter((p) => p.type === "aliado");
+
+    $("#promos").hidden = own.length === 0;
+    $("#promo-list").innerHTML = own
+      .map((pr, i) => {
+        const href = promoHref(pr);
+        const external = /^https?:/i.test(href);
+        return `
+        <a class="flex min-w-[82%] flex-1 snap-start sm:min-w-[260px] items-center justify-between gap-4 rounded-2xl ${CLS.promoTones[i % CLS.promoTones.length]} p-4 text-ink no-underline" href="${escapeHTML(href)}" ${external ? 'target="_blank" rel="noopener"' : ""}>
+          <span class="grid gap-0.5">
+            <strong class="font-display text-lg text-green-deep">${escapeHTML(pr.title)}</strong>
+            <span class="text-sm text-ink-soft">${escapeHTML(pr.text)}</span>
+          </span>
+          ${pr.button ? `<span class="shrink-0 rounded-full bg-green px-3.5 py-2 text-sm font-semibold text-white">${escapeHTML(pr.button)}</span>` : ""}
+        </a>`;
+      })
+      .join("");
+
+    $("#amigos").hidden = allies.length === 0;
+    $("#ally-list").innerHTML = allies
+      .map((pr) => {
+        const href = safeUrl(pr.link);
+        const img = imageUrl(pr.image);
+        const logo = img
+          ? `<img class="size-14 rounded-full object-cover" src="${escapeHTML(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+          : `<span class="grid size-14 place-items-center rounded-full bg-green-tint font-display text-xl font-bold text-green-deep" aria-hidden="true">${escapeHTML((pr.title || "?").charAt(0))}</span>`;
+        const inner = `
+          ${logo}
+          <span class="grid gap-1">
+            <strong class="text-ink">${escapeHTML(pr.title)}</strong>
+            <span class="text-sm text-ink-soft">${escapeHTML(pr.text)}</span>
+            ${href && pr.button ? `<span class="text-sm font-semibold text-green">${escapeHTML(pr.button)}</span>` : ""}
+          </span>`;
+        return href
+          ? `<a class="flex items-start gap-3 rounded-2xl border border-line bg-card p-4 no-underline hover:border-green" href="${escapeHTML(href)}" target="_blank" rel="noopener">${inner}</a>`
+          : `<div class="flex items-start gap-3 rounded-2xl border border-line bg-card p-4">${inner}</div>`;
+      })
       .join("");
   }
 
-  // ---------- Video (carga bajo demanda) ----------
   /**
-   * Carga el video recién al tocarlo, así la página abre rápido y sin cookies de YouTube.
+   * Muestra los talleres solo si hay alguno cargado, con un botón de inscripción por WhatsApp.
+   */
+  function renderWorkshops(workshops) {
+    $("#talleres").hidden = workshops.length === 0;
+    $("#workshop-grid").innerHTML = workshops
+      .map((w) => `
+      <article class="flex flex-col rounded-[20px] border border-line bg-card p-6 shadow-soft">
+        <p class="mb-1.5 text-sm font-semibold text-green">${escapeHTML([w.date, w.time].filter(Boolean).join(", "))}</p>
+        <h3 class="text-lg">${escapeHTML(w.title)}</h3>
+        <p class="text-sm text-ink-soft">${escapeHTML(w.description)}</p>
+        ${w.place ? `<p class="mt-auto text-sm text-ink-soft">${escapeHTML(w.place)}</p>` : ""}
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-line pt-3">
+          <span class="${CLS.price}">${priceText(w)}${w.spots ? `<span class="${CLS.priceNote}">${escapeHTML(w.spots)} lugares</span>` : ""}</span>
+          <a class="${CLS.btnSmall}" target="_blank" rel="noopener" href="${waLink(`Hola ${SITE.name}! Quiero inscribirme al taller "${w.title}" (${w.date}).`)}">Inscribirme</a>
+        </div>
+      </article>`)
+      .join("");
+  }
+
+  /* =====================================================================
+     Portada, video y formulario de consulta
+     ===================================================================== */
+
+  /**
+   * Compone los tres mates ilustrados de la portada, uno por cada forma.
+   */
+  function renderHero() {
+    const picks = [
+      { body: "#F6E3C6", accent: "#E9836F", pattern: "flores", shape: "calabaza" },
+      { body: "#CFE6F2", accent: "#F2B84B", pattern: "dibujos", shape: "ceramica" },
+      { body: "#3E5C4A", accent: "#F4B6B0", pattern: "flores", shape: "madera" },
+    ];
+    const pos = [
+      "translate-x-[12%] -translate-y-[4%] -rotate-[7deg] z-10 md:translate-x-[20%]",
+      "-translate-y-[20%] scale-[1.12] z-20",
+      "-translate-x-[12%] -translate-y-[2%] rotate-[8deg] z-10 md:-translate-x-[20%]",
+    ];
+    $("#hero-mates").innerHTML = picks.map((s, i) => `<div class="w-[33%] shrink-0 drop-shadow-lg md:w-[40%] ${pos[i]}">${drawMate(s)}</div>`).join("");
+    $("#nosotros-mate").innerHTML = drawMate({ body: "#FBF7F0", accent: "#3E5C4A", pattern: "nombre", text: "Amora", shape: "calabaza" });
+  }
+
+  /**
+   * Muestra el video solo si hay uno cargado y lo carga recién al tocarlo, así la página abre rápido.
    */
   function renderVideo() {
     if (!SITE.videoId) return;
+    $("#video-block").hidden = false;
+    $("#nosotros-art").hidden = true;
+    $("#video-caption").textContent = SITE.videoTitle;
     const frame = $("#video-frame");
     frame.innerHTML = `
-      <button type="button" class="absolute inset-0 grid content-center place-items-center gap-3 bg-green/70 font-semibold text-white focus-visible:outline-3 focus-visible:-outline-offset-6 focus-visible:outline-marigold" aria-label="Reproducir video: ${escapeHTML(SITE.videoTitle)}">
-        <span class="relative mx-auto size-18 rounded-full bg-marigold" aria-hidden="true"></span>
-        <span>Reproducir video</span>
+      <button type="button" class="absolute inset-0 grid cursor-pointer content-center place-items-center gap-3 bg-green font-semibold text-white focus-visible:outline-3 focus-visible:-outline-offset-6 focus-visible:outline-marigold" aria-label="Reproducir video: ${escapeHTML(SITE.videoTitle)}">
+        <span class="grid size-18 place-items-center rounded-full bg-marigold" aria-hidden="true"><svg class="ml-1 size-7 text-ink" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span>
+        <span>Ver video</span>
       </button>`;
     $("button", frame).addEventListener("click", () => {
-      frame.innerHTML = `<iframe class="absolute inset-0 h-full w-full border-0" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(SITE.videoId)}?rel=0" title="${escapeHTML(SITE.videoTitle)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+      frame.innerHTML = `<iframe class="absolute inset-0 h-full w-full border-0" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(SITE.videoId)}?rel=0&autoplay=1" title="${escapeHTML(SITE.videoTitle)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
     });
   }
 
-  // ---------- Diálogo: abrir y cerrar ----------
   /**
-   * Conecta la apertura y el cierre de la ficha de producto, incluido el clic afuera.
+   * Llena el selector de la consulta con los mates cargados para que el mensaje llegue con contexto.
    */
-  function bindDialog() {
-    const dialog = $("#product-dialog");
-    $("#product-grid").addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-id]");
-      if (btn) openProduct(btn.dataset.id);
-    });
-    $("button[aria-label='Cerrar']", dialog).addEventListener("click", () => dialog.close());
-    dialog.addEventListener("click", (e) => {
-      if (e.target === dialog) dialog.close(); // clic fuera del contenido
+  function renderProductSelect() {
+    $("#form-consulta select[name='producto']").innerHTML =
+      `<option value="">Consulta general</option>` +
+      PRODUCTS.map((p, i) => `<option value="${i}">${escapeHTML(p.name)}</option>`).join("") +
+      `<option value="personalizado">Un mate personalizado</option>`;
+  }
+
+  /**
+   * Valida la consulta y abre WhatsApp con el mensaje armado; si falta algo, lo dice claro.
+   */
+  function bindConsulta() {
+    const form = $("#form-consulta");
+    const error = $(".form-error", form);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(form).entries());
+      if (!d.mensaje.trim()) {
+        error.textContent = "Escribí tu consulta antes de enviar.";
+        error.hidden = false;
+        form.querySelector("[name='mensaje']").focus();
+        return;
+      }
+      error.hidden = true;
+      const p = PRODUCTS[Number(d.producto)];
+      const sobre = d.producto === "personalizado" ? " sobre un mate personalizado" : p && d.producto !== "" ? ` sobre el mate "${p.name}"` : "";
+      const quien = d.nombre.trim() ? `Soy ${d.nombre.trim()}. ` : "";
+      window.open(waLink(`Hola ${SITE.name}! ${quien}Tengo una consulta${sobre}: ${d.mensaje.trim()}`), "_blank", "noopener");
     });
   }
 
-  // ---------- Inicio ----------
-  applySiteData();
-  renderFilters();
-  renderProducts();
-  renderWorkshops();
-  renderProductSelect();
-  renderAds();
-  renderHero();
-  renderVideo();
-  bindDialog();
+  /**
+   * Conecta las tarjetas del catálogo con la ficha y el botón de cierre.
+   */
+  function bindCatalog() {
+    $("#product-grid").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-index]");
+      if (btn) openProduct(Number(btn.dataset.index));
+    });
+    $("#product-dialog button[aria-label='Cerrar']").addEventListener("click", () => $("#product-dialog").close());
+  }
+
+  /* =====================================================================
+     Inicio
+     ===================================================================== */
+
+  /**
+   * Arranca la página: primero lo que no depende de la planilla, después el catálogo.
+   */
+  async function init() {
+    applySiteData();
+    renderHero();
+    renderVideo();
+    renderBuilderOptions();
+    bindBuilder();
+    bindCatalog();
+    bindConsulta();
+
+    const data = await loadData();
+    PRODUCTS = data.products;
+    const status = $("#catalog-status");
+    status.textContent = PRODUCTS.length ? "" : "Pronto vas a ver los mates acá. Mientras tanto, consultanos por WhatsApp.";
+    status.hidden = PRODUCTS.length > 0;
+    renderFilters();
+    renderProducts();
+    renderProductSelect();
+    renderPromos(data.promos);
+    renderWorkshops(data.workshops);
+  }
+
+  init();
 })();

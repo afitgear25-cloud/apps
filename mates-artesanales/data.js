@@ -1,137 +1,117 @@
 /*
-  CONTENIDO EDITABLE
-  Cambiá estos datos para tu emprendimiento. No hace falta tocar nada más
-  para actualizar productos, talleres, anuncios, redes y WhatsApp.
+  CONFIGURACIÓN DE AMORA MATE
+  Lo único que hay que tocar acá: WhatsApp, Instagram y el ID de la planilla.
+  Los mates, precios, fotos, promos y talleres se cargan desde la planilla de Google
+  (ver LEEME.md). Si la planilla no está configurada, se muestran los ejemplos de abajo.
 */
 
 const SITE = {
-  name: "Mates Pintados",
-  // Número de WhatsApp con código de país, sin +, espacios ni guiones.
-  // Ejemplo Argentina: 5491112345678
-  whatsapp: "5490000000000",
-  instagram: "https://instagram.com/tu_usuario",
-  facebook: "https://facebook.com/tu_pagina",
-  email: "hola@tudominio.com",
-  // ID del video de YouTube (lo que va después de ?v=). Dejalo vacío si no hay video.
+  name: "Amora Mate",
+  place: "Monte Grande, Esteban Echeverría",
+  // WhatsApp con código de país, sin +, espacios ni guiones. Ej: 5491123456789
+  whatsapp: "5491100000000",
+  instagram: "https://instagram.com/amoramate",
+  instagramUser: "@amoramate",
+  facebook: "",
+  // ID de un video de YouTube (lo que va después de ?v=). Vacío = no se muestra.
   videoId: "",
-  videoTitle: "Proceso de pintado de un mate",
+  videoTitle: "Así pintamos un mate",
 };
 
 /*
-  PRODUCTOS
-  category: "flores" | "dibujos" | "personalizados"
-  pattern:  "flores" | "dibujos" | "letra"  (solo define la ilustración de ejemplo)
-  image:    ruta a una foto real, por ejemplo "img/mate-jardin.jpg". Si la dejás vacía,
-            se muestra la ilustración.
+  PLANILLA DE GOOGLE
+  id: el código largo que aparece en el link de la planilla, entre /d/ y /edit.
+  La planilla tiene que estar compartida como "Cualquier persona con el enlace: Lector".
+  Pestañas: productos, promos, talleres (los nombres tienen que coincidir).
 */
-const PRODUCTS = [
+const SHEET = {
+  id: "",
+  tabs: { productos: "productos", promos: "promos", talleres: "talleres" },
+};
+
+/*
+  OPCIONES DE "ARMÁ TU MATE"
+  Podés agregar, sacar o renombrar opciones. Los colores son solo para la vista previa.
+*/
+const BUILDER = {
+  tipos: [
+    { id: "calabaza", label: "Calabaza", shape: "calabaza" },
+    { id: "madera", label: "Madera", shape: "madera" },
+    { id: "ceramica", label: "Cerámica", shape: "ceramica" },
+    { id: "vidrio", label: "Vidrio forrado", shape: "vidrio" },
+  ],
+  fondos: [
+    { label: "Crema", color: "#F6E3C6" },
+    { label: "Rosa", color: "#F4D9D3" },
+    { label: "Celeste", color: "#CFE6F2" },
+    { label: "Lila", color: "#DCD3EE" },
+    { label: "Mostaza", color: "#F2C56B" },
+    { label: "Verde yerba", color: "#3E5C4A" },
+    { label: "Blanco", color: "#FBF7F0" },
+    { label: "Negro", color: "#2E2A26" },
+  ],
+  disenos: [
+    { id: "flores", label: "Flores" },
+    { id: "dibujos", label: "Dibujos" },
+    { id: "nombre", label: "Nombre o inicial" },
+    { id: "libre", label: "Mi propia idea" },
+  ],
+  detalles: [
+    { label: "Coral", color: "#E9836F" },
+    { label: "Rosa", color: "#F4B6B0" },
+    { label: "Mostaza", color: "#F2B84B" },
+    { label: "Blanco", color: "#FFFFFF" },
+    { label: "Verde", color: "#3E5C4A" },
+    { label: "Celeste", color: "#7FB3D5" },
+    { label: "Lila", color: "#A48CCB" },
+  ],
+};
+
+/* ---------- EJEMPLOS (se usan solo si no hay planilla) ---------- */
+
+const SAMPLE_PRODUCTS = [
   {
-    id: "jardin",
-    name: "Jardín de primavera",
-    category: "flores",
-    price: 18000,
-    priceNote: "Precio por unidad",
+    name: "Jardín de primavera", category: "Flores", price: 18000, priceNote: "",
     short: "Margaritas, rosas y hojas verdes sobre fondo crema.",
-    details: "Pintado a mano con pinturas aptas para contacto con mate. Incluye sellado para cuidar la pintura. Tamaño estándar, boca ancha.",
-    available: true,
-    image: "",
-    style: { body: "#F6E3C6", rim: "#E8CFA8", accent: "#E9836F", leaf: "#7FA98B", pattern: "flores" },
+    details: "Pintado a mano y sellado para que la pintura dure. Mate de calabaza, boca ancha.",
+    images: [], available: true,
+    style: { body: "#F6E3C6", accent: "#E9836F", pattern: "flores", shape: "calabaza" },
   },
   {
-    id: "sol",
-    name: "Garabatos del sol",
-    category: "dibujos",
-    price: 15000,
-    priceNote: "Precio por unidad",
-    short: "Un sol sonriente con líneas y puntos, en tonos suaves.",
-    details: "Dibujo original en líneas finas. Ideal para regalar. Se puede hacer con otro color de fondo.",
-    available: true,
-    image: "",
-    style: { body: "#CFE6F2", rim: "#B2D5E6", accent: "#F2B84B", leaf: "#F2B84B", pattern: "dibujos" },
+    name: "Garabatos del sol", category: "Dibujos", price: 15000, priceNote: "",
+    short: "Un sol con líneas y puntos, en tonos suaves.",
+    details: "Dibujo original en líneas finas. Se puede pedir en otro color de fondo.",
+    images: [], available: true,
+    style: { body: "#CFE6F2", accent: "#F2B84B", pattern: "dibujos", shape: "ceramica" },
   },
   {
-    id: "amapolas",
-    name: "Amapolas",
-    category: "flores",
-    price: 18000,
-    priceNote: "Precio por unidad",
-    short: "Amapolas rojas con centro oscuro sobre verde yerba.",
-    details: "Diseño con contraste fuerte. Las flores van rodeando la superficie del mate para que se vean desde cualquier ángulo.",
-    available: true,
-    image: "",
-    style: { body: "#3E5C4A", rim: "#2F4A3A", accent: "#F4B6B0", leaf: "#F2B84B", pattern: "flores" },
+    name: "Amapolas", category: "Flores", price: 18000, priceNote: "",
+    short: "Flores rosas y blancas sobre verde yerba.",
+    details: "Las flores rodean todo el mate para que se vean desde cualquier lado.",
+    images: [], available: true,
+    style: { body: "#3E5C4A", accent: "#F4B6B0", pattern: "flores", shape: "calabaza" },
   },
   {
-    id: "personalizado",
-    name: "Mate personalizado",
-    category: "personalizados",
-    price: 22000,
-    priceNote: "Desde, según diseño",
-    short: "Con nombre, inicial o dibujo que me pidas.",
-    details: "Mandame la idea, la foto de referencia o el nombre. Te paso un boceto antes de pintarlo. Plazo: entre 7 y 15 días hábiles.",
-    available: true,
-    image: "",
-    style: { body: "#FBF7F0", rim: "#E7DED0", accent: "#3E5C4A", leaf: "#F4B6B0", pattern: "letra", initial: "M" },
+    name: "Mate con tu nombre", category: "Personalizados", price: 22000, priceNote: "Desde",
+    short: "Con nombre, inicial o el dibujo que quieras.",
+    details: "Contanos la idea y te pasamos un boceto antes de pintarlo. Plazo: 7 a 15 días hábiles.",
+    images: [], available: true,
+    style: { body: "#FBF7F0", accent: "#3E5C4A", pattern: "nombre", text: "Lu", shape: "madera" },
   },
   {
-    id: "set",
-    name: "Set mate + bombilla",
-    category: "flores",
-    price: 26000,
-    priceNote: "Precio del set",
+    name: "Set mate + bombilla", category: "Flores", price: 26000, priceNote: "Set",
     short: "Mate pintado con bombilla de acero a tono.",
-    details: "Incluye mate pintado, bombilla de acero inoxidable y un cepillo de limpieza. Caja de regalo sin costo.",
-    available: false,
-    image: "",
-    style: { body: "#F4D9D3", rim: "#E6C0B8", accent: "#3E5C4A", leaf: "#7FA98B", pattern: "flores" },
+    details: "Incluye mate pintado, bombilla de acero inoxidable y cepillo. Caja de regalo sin costo.",
+    images: [], available: false,
+    style: { body: "#F4D9D3", accent: "#3E5C4A", pattern: "flores", shape: "vidrio" },
   },
 ];
 
-/*
-  TALLERES
-  spots: cupos totales. El formulario muestra las fechas que cargues acá.
-*/
-const WORKSHOPS = [
-  {
-    id: "taller-1",
-    title: "Pintá tu primer mate",
-    date: "Sábado 12 de diciembre",
-    time: "15:00 a 17:30 hs",
-    place: "Taller en casa (se confirma por WhatsApp)",
-    price: 35000,
-    spots: 6,
-    description: "Pintamos un mate desde cero con pinceles y pinturas. Incluye materiales, mate para llevarte y un café o mate con amigos.",
-  },
-  {
-    id: "taller-2",
-    title: "Flores en el mate",
-    date: "Sábado 9 de enero",
-    time: "10:00 a 13:00 hs",
-    place: "Taller en casa (se confirma por WhatsApp)",
-    price: 42000,
-    spots: 4,
-    description: "Aprendé a pintar flores simples con trazos seguros: margaritas, amapolas y hojas. Nivel para principiantes.",
-  },
+const SAMPLE_PROMOS = [
+  { type: "propia", title: "Envío gratis en Monte Grande", text: "Comprando dos mates o más, te lo llevamos sin costo.", button: "Consultar", link: "" },
+  { type: "propia", title: "Mes de la madre", text: "Mates personalizados con nombre y flores. Pedilo con tiempo.", button: "Armar el mío", link: "#arma-tu-mate" },
+  { type: "aliado", title: "Tu negocio acá", text: "Espacio para negocios amigos de la zona.", button: "Quiero aparecer", link: "", image: "" },
+  { type: "aliado", title: "Yerbas de la zona", text: "Ejemplo de negocio aliado: yerbas y bombillas.", button: "Ver", link: "https://instagram.com", image: "" },
 ];
 
-/*
-  ANUNCIOS LATERALES
-  Espacios publicitarios en los costados de la página (en pantallas grandes).
-  Podés poner marcas aliadas, promos o tus propios banners.
-*/
-const ADS = [
-  {
-    title: "Tu marca acá",
-    text: "Espacio para publicidad de un negocio amigo o de una colaboración.",
-    cta: "Quiero anunciar",
-    href: "mailto:hola@tudominio.com?subject=Publicidad",
-    color: "#F2B84B",
-  },
-  {
-    title: "Regalo listo",
-    text: "Mates pintados en caja de regalo. Ideales para fechas especiales.",
-    cta: "Ver regalos",
-    href: "#productos",
-    color: "#F4B6B0",
-  },
-];
+const SAMPLE_WORKSHOPS = [];

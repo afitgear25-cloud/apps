@@ -3,211 +3,209 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mates Pintados a Mano</title>
-  <meta name="description" content="Mates artesanales pintados a mano con flores y dibujos. Consultá, encargá o inscribite a un taller.">
+  <title>Amora Mate · Mates pintados a mano en Monte Grande</title>
+  <meta name="description" content="Mates artesanales pintados a mano en Monte Grande. Mirá los modelos, armá tu mate personalizado y consultá por WhatsApp.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
-  <a class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-green focus:px-4 focus:py-2 focus:text-white" href="#productos">Ir a los productos</a>
+  <a class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-green focus:px-4 focus:py-2 focus:text-white" href="#mates">Ir a los mates</a>
 
   <header class="sticky top-0 z-50 border-b border-line bg-paper/90 backdrop-blur">
-    <div class="mx-auto flex min-h-[72px] w-[min(100%-2.5rem,72rem)] items-center gap-6">
-      <a class="mr-auto inline-flex items-center gap-2.5 text-green-deep no-underline" href="#inicio" aria-label="Inicio">
+    <div class="mx-auto flex min-h-16 w-[min(100%-2.5rem,72rem)] items-center gap-6 md:min-h-[72px]">
+      <a class="mr-auto inline-flex items-center gap-2.5 text-green-deep no-underline" href="#inicio">
         <span class="h-8 w-7 rounded-t-2xl rounded-b-[14px] bg-[linear-gradient(var(--color-marigold)_0_22%,var(--color-rose)_22%_60%,var(--color-green)_60%)]" aria-hidden="true"></span>
-        <span class="font-display text-lg font-bold" data-site="name">Mates Pintados</span>
+        <span class="font-display text-lg font-bold" data-site="name">Amora Mate</span>
       </a>
       <nav class="hidden gap-5 md:flex" aria-label="Principal">
-        <a class="text-sm font-medium text-ink no-underline hover:text-green hover:underline hover:underline-offset-4" href="#productos">Productos</a>
-        <a class="text-sm font-medium text-ink no-underline hover:text-green hover:underline hover:underline-offset-4" href="#historia">Historia</a>
-        <a class="text-sm font-medium text-ink no-underline hover:text-green hover:underline hover:underline-offset-4" href="#talleres">Talleres</a>
-        <a class="text-sm font-medium text-ink no-underline hover:text-green hover:underline hover:underline-offset-4" href="#comprar">Cómo comprar</a>
-        <a class="text-sm font-medium text-ink no-underline hover:text-green hover:underline hover:underline-offset-4" href="#contacto">Contacto</a>
+        <a class="nav-link" href="#mates">Mates</a>
+        <a class="nav-link" href="#arma-tu-mate">Armá tu mate</a>
+        <a class="nav-link" href="#nosotros">Nosotros</a>
+        <a class="nav-link" href="#como-comprar">Cómo comprar</a>
+        <a class="nav-link" href="#contacto">Contacto</a>
       </nav>
       <a class="hidden rounded-full bg-green px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-green-deep sm:inline-flex" data-wa="general" href="#" target="_blank" rel="noopener">WhatsApp</a>
     </div>
   </header>
 
-  <div class="mx-auto max-w-[1520px] px-3 xl:grid xl:grid-cols-[200px_minmax(0,1fr)_200px] xl:items-start xl:gap-6">
-    <aside class="rail sticky top-24 hidden flex-col gap-5 self-start xl:flex" aria-label="Publicidad"></aside>
+  <main>
+    <!-- PORTADA -->
+    <section class="overflow-x-clip pt-10 pb-12 md:pt-16" id="inicio">
+      <div class="mx-auto grid w-[min(100%-2.5rem,72rem)] items-center gap-10 md:grid-cols-[1.05fr_0.95fr]">
+        <div>
+          <h1 class="mb-4 text-[clamp(2.5rem,5.6vw,4.1rem)] leading-[1.08] font-bold">Mates pintados a mano, uno por uno.</h1>
+          <p class="mb-7 max-w-[44ch] text-lg text-ink-soft">
+            Flores, dibujos y nombres pintados en cada mate. Hacemos modelos
+            propios y mates personalizados desde <span data-site="place">Monte Grande, Esteban Echeverría</span>.
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <a class="btn-primary" href="#mates">Ver los mates</a>
+            <a class="btn-outline" href="#arma-tu-mate">Armar mi mate</a>
+          </div>
+        </div>
+        <div class="relative mx-auto aspect-square w-full max-w-[340px] md:max-w-none" aria-hidden="true">
+          <div class="absolute inset-x-[6%] top-[8%] bottom-0 rounded-t-full rounded-b-[32px] bg-sky md:top-[16%]"></div>
+          <div class="absolute inset-0 flex items-end justify-center" id="hero-mates"></div>
+        </div>
+      </div>
+    </section>
 
-    <main>
-      <!-- HERO -->
-      <section class="pt-10 pb-10 md:pt-16" id="inicio">
-        <div class="mx-auto grid w-[min(100%-2.5rem,72rem)] items-center gap-10 md:grid-cols-[1.05fr_0.95fr]">
-          <div>
-            <h1 class="mb-4 text-[clamp(2.5rem,5.6vw,4.1rem)] font-bold">Mates pintados a mano, uno por uno.</h1>
-            <p class="mb-7 max-w-[44ch] text-lg text-ink-soft">
-              Flores, dibujos y colores que cuentan algo. Cada mate es único
-              porque lo pinto yo, a mano, sin plantillas ni copias.
-            </p>
-            <div class="flex flex-wrap gap-3">
-              <a class="inline-flex items-center justify-center rounded-full bg-green px-6 py-3.5 font-semibold text-white no-underline transition-colors hover:bg-green-deep" href="#productos">Ver productos</a>
-              <a class="inline-flex items-center justify-center rounded-full border-2 border-green px-6 py-3.5 font-semibold text-green no-underline transition-colors hover:bg-green-tint" href="#talleres">Inscribirme a un taller</a>
+    <!-- PROMOS PROPIAS -->
+    <section class="border-y border-line bg-card py-6" id="promos" aria-label="Promociones" hidden>
+      <div class="mx-auto w-[min(100%-2.5rem,72rem)]">
+        <div class="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-1" id="promo-list"></div>
+      </div>
+    </section>
+
+    <!-- CATÁLOGO -->
+    <section class="py-16 md:py-22" id="mates" aria-labelledby="mates-titulo">
+      <div class="mx-auto w-[min(100%-2.5rem,72rem)]">
+        <div class="mb-8 max-w-[56ch]">
+          <h2 class="section-title" id="mates-titulo">Nuestros mates</h2>
+          <p class="text-ink-soft">Tocá un mate para ver más fotos, el precio y consultar por WhatsApp.</p>
+        </div>
+        <div class="mb-7 flex flex-wrap gap-2.5" role="group" aria-label="Filtrar mates" id="filtros"></div>
+        <p class="text-ink-soft" id="catalog-status" role="status">Cargando los mates…</p>
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-5.5" id="product-grid"></div>
+      </div>
+    </section>
+
+    <!-- ARMÁ TU MATE -->
+    <section class="bg-sky-tint py-16 md:py-22" id="arma-tu-mate" aria-labelledby="arma-titulo">
+      <div class="mx-auto w-[min(100%-2.5rem,72rem)]">
+        <div class="mb-8 max-w-[56ch]">
+          <h2 class="section-title" id="arma-titulo">Armá tu mate</h2>
+          <p class="text-ink-soft">Elegí el tipo de mate, los colores y el diseño. Mandanos la idea por WhatsApp y te pasamos precio y un boceto.</p>
+        </div>
+        <form class="grid items-start gap-8 md:grid-cols-[0.9fr_1.1fr]" id="builder" novalidate>
+          <div class="sticky top-16 z-20 -mx-5 bg-sky-tint/95 px-5 pt-2 pb-3 backdrop-blur md:top-24 md:mx-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+            <div class="relative mx-auto grid aspect-square w-44 place-items-center overflow-hidden rounded-[28px] bg-card shadow-soft md:w-full">
+              <div class="absolute inset-x-[10%] top-[10%] bottom-0 rounded-t-full rounded-b-3xl bg-paper-2" aria-hidden="true"></div>
+              <div class="relative w-[78%]" id="builder-preview"></div>
             </div>
-          </div>
-          <div class="relative mx-auto aspect-square w-full max-w-[420px] md:max-w-none" aria-hidden="true">
-            <div class="absolute inset-x-[6%] top-[8%] bottom-0 rounded-t-full rounded-b-[32px] bg-sky"></div>
-            <div class="absolute inset-0 flex items-end justify-center" id="hero-mates"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- PRODUCTOS -->
-      <section class="py-16 md:py-22" id="productos" aria-labelledby="productos-titulo">
-        <div class="mx-auto w-[min(100%-2.5rem,72rem)]">
-          <div class="mb-8 max-w-[56ch]">
-            <h2 class="mb-2 text-[clamp(1.9rem,3.2vw,2.4rem)] font-medium" id="productos-titulo">Productos</h2>
-            <p class="text-ink-soft">Tocá un mate para ver los detalles y consultar por WhatsApp.</p>
+            <p class="mt-2 text-center text-sm text-ink-soft md:mt-3 md:text-left" id="builder-summary" aria-live="polite"></p>
           </div>
 
-          <div class="mb-7 flex flex-wrap gap-2.5" role="group" aria-label="Filtrar productos" id="filtros"></div>
-          <div class="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-5.5" id="product-grid"></div>
-          <p class="text-ink-soft" id="product-empty" hidden>No hay productos en esta categoría todavía.</p>
-        </div>
-      </section>
-
-      <!-- HISTORIA / VIDEO -->
-      <section class="bg-sky-tint py-16 md:py-22" id="historia" aria-labelledby="historia-titulo">
-        <div class="mx-auto grid w-[min(100%-2.5rem,72rem)] items-center gap-14 md:grid-cols-2">
-          <div>
-            <h2 class="mb-2 text-[clamp(1.9rem,3.2vw,2.4rem)] font-medium" id="historia-titulo">Cómo nació el proyecto</h2>
-            <p class="text-ink-soft">
-              Empecé pintando mates para regalar. Después los amigos empezaron a
-              pedir los suyos, con el nombre, con la flor favorita, con el dibujo
-              de su perro. Hoy cada pieza sale de mi taller y de mis manos.
-            </p>
-            <p class="text-ink-soft">
-              Uso pinturas aptas para uso con mate y las sello para que duren.
-              Si querés un diseño propio, lo conversamos y lo hacemos a medida.
-            </p>
-            <ul class="mt-6 grid gap-2.5">
-              <li class="relative pl-7 before:absolute before:top-[0.45em] before:left-0 before:size-3.5 before:rounded-[8px_8px_6px_6px] before:bg-rose"><strong>Pintado a mano</strong> en cada pieza</li>
-              <li class="relative pl-7 before:absolute before:top-[0.45em] before:left-0 before:size-3.5 before:rounded-[8px_8px_6px_6px] before:bg-rose"><strong>Hecho a pedido</strong> con plazos claros</li>
-              <li class="relative pl-7 before:absolute before:top-[0.45em] before:left-0 before:size-3.5 before:rounded-[8px_8px_6px_6px] before:bg-rose"><strong>Talleres</strong> para aprender a pintar tu propio mate</li>
-            </ul>
-          </div>
-          <figure class="m-0">
-            <div class="relative grid aspect-[16/10] place-items-center overflow-hidden rounded-[20px] bg-green shadow-soft" id="video-frame">
-              <p class="m-0 max-w-[36ch] px-6 text-center text-white">Acá va el video del taller o del proceso. Cargá el ID de YouTube en <code class="rounded bg-white/15 px-1.5">data.js</code>.</p>
-            </div>
-            <figcaption class="mt-3 text-sm text-ink-soft">Así pinto un mate, paso a paso.</figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <!-- TALLERES / INSCRIPCIONES -->
-      <section class="py-16 md:py-22" id="talleres" aria-labelledby="talleres-titulo">
-        <div class="mx-auto w-[min(100%-2.5rem,72rem)]">
-          <div class="mb-8 max-w-[56ch]">
-            <h2 class="mb-2 text-[clamp(1.9rem,3.2vw,2.4rem)] font-medium" id="talleres-titulo">Talleres e inscripciones</h2>
-            <p class="text-ink-soft">Lugares limitados. Elegí una fecha y mandame tus datos.</p>
-          </div>
-          <div class="mb-10 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-5.5" id="workshop-grid"></div>
-
-          <form class="grid max-w-[760px] gap-4 rounded-[20px] border border-line bg-card p-6 shadow-soft md:p-9" id="form-inscripcion" novalidate>
-            <h3 class="m-0">Inscribirme</h3>
-            <div class="grid gap-4 md:grid-cols-2">
-              <label class="grid gap-1.5 text-sm font-medium text-ink">
-                <span>Nombre y apellido</span>
-                <input class="field" name="nombre" required autocomplete="name">
-              </label>
-              <label class="grid gap-1.5 text-sm font-medium text-ink">
-                <span>Teléfono / WhatsApp</span>
-                <input class="field" name="telefono" type="tel" required autocomplete="tel">
-              </label>
-            </div>
-            <div class="grid gap-4 md:grid-cols-2">
-              <label class="grid gap-1.5 text-sm font-medium text-ink">
-                <span>Taller</span>
-                <select class="field" name="taller" required></select>
-              </label>
-              <label class="grid gap-1.5 text-sm font-medium text-ink">
-                <span>Lugares</span>
-                <input class="field" name="cupos" type="number" min="1" max="4" value="1" required>
-              </label>
-            </div>
-            <p class="form-error m-0 text-sm font-semibold text-alert" role="alert" hidden></p>
-            <button class="inline-flex items-center justify-center rounded-full bg-green px-6 py-3.5 font-semibold text-white hover:bg-green-deep" type="submit">Enviar inscripción por WhatsApp</button>
-            <p class="m-0 text-sm text-ink-soft">Se abre WhatsApp con tus datos ya escritos. Vos solo tenés que enviar el mensaje.</p>
-          </form>
-        </div>
-      </section>
-
-      <!-- CÓMO COMPRAR -->
-      <section class="bg-sky-tint py-16 md:py-22" id="comprar" aria-labelledby="comprar-titulo">
-        <div class="mx-auto w-[min(100%-2.5rem,72rem)]">
-          <div class="mb-8 max-w-[56ch]">
-            <h2 class="mb-2 text-[clamp(1.9rem,3.2vw,2.4rem)] font-medium" id="comprar-titulo">Cómo comprar</h2>
-            <p class="text-ink-soft">Pasos simples, sin sorpresas.</p>
-          </div>
-          <div class="grid gap-5.5 md:grid-cols-3">
-            <article class="rounded-[20px] border border-line bg-card p-7">
-              <h3>Pagos</h3>
-              <ul class="m-0 list-disc space-y-1.5 pl-5 text-ink-soft">
-                <li>Transferencia bancaria o Mercado Pago</li>
-                <li>Efectivo si retirás en persona</li>
-                <li>La mitad de la seña para reservar un pedido a medida</li>
-              </ul>
-            </article>
-            <article class="rounded-[20px] border border-line bg-card p-7">
-              <h3>Entregas</h3>
-              <ul class="m-0 list-disc space-y-1.5 pl-5 text-ink-soft">
-                <li>Envíos a todo el país con correo</li>
-                <li>Retiro en persona coordinando por WhatsApp</li>
-                <li>Pedidos a medida: entre 7 y 15 días hábiles</li>
-              </ul>
-            </article>
-            <article class="rounded-[20px] border border-line bg-card p-7">
-              <h3>Cuidados</h3>
-              <ul class="m-0 list-disc space-y-1.5 pl-5 text-ink-soft">
-                <li>Lavá el mate con agua tibia, sin esponja abrasiva</li>
-                <li>No lo dejes al sol ni lo metas al lavavajillas</li>
-                <li>Si se desgasta la pintura, lo retocamos</li>
-              </ul>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- CONSULTAS -->
-      <section class="py-16 md:py-22" id="contacto" aria-labelledby="contacto-titulo">
-        <div class="mx-auto grid w-[min(100%-2.5rem,72rem)] items-start gap-12 md:grid-cols-2">
-          <div>
-            <h2 class="mb-2 text-[clamp(1.9rem,3.2vw,2.4rem)] font-medium" id="contacto-titulo">Consultas</h2>
-            <p class="text-ink-soft">¿Tenés una idea o una duda? Escribime y te respondo lo antes posible.</p>
-            <ul class="mt-6 flex flex-wrap gap-2.5" id="social-links"></ul>
-          </div>
-
-          <form class="grid gap-4 rounded-[20px] border border-line bg-card p-6 shadow-soft md:p-9" id="form-consulta" novalidate>
+          <div class="grid gap-6 rounded-[20px] border border-line bg-card p-6 shadow-soft md:p-8">
+            <fieldset class="builder-group" id="opt-tipo"><legend class="builder-legend">Tipo de mate</legend></fieldset>
+            <fieldset class="builder-group" id="opt-fondo"><legend class="builder-legend">Color de fondo</legend></fieldset>
+            <fieldset class="builder-group" id="opt-diseno"><legend class="builder-legend">Diseño</legend></fieldset>
+            <fieldset class="builder-group" id="opt-detalle"><legend class="builder-legend">Color de los detalles</legend></fieldset>
             <label class="grid gap-1.5 text-sm font-medium text-ink">
-              <span>Nombre</span>
-              <input class="field" name="nombre" required autocomplete="name">
+              <span>Nombre, inicial o frase corta <span class="font-normal text-ink-soft">(opcional)</span></span>
+              <input class="field" name="texto" maxlength="14" autocomplete="off">
             </label>
             <label class="grid gap-1.5 text-sm font-medium text-ink">
-              <span>¿Sobre qué mate?</span>
-              <select class="field" name="producto"></select>
+              <span>Contanos tu idea <span class="font-normal text-ink-soft">(opcional)</span></span>
+              <textarea class="field" name="idea" rows="3" placeholder="Ej: girasoles, el dibujo de mi perro, es para regalar…"></textarea>
             </label>
-            <label class="grid gap-1.5 text-sm font-medium text-ink">
-              <span>Tu consulta</span>
-              <textarea class="field" name="mensaje" rows="4" required></textarea>
-            </label>
-            <p class="form-error m-0 text-sm font-semibold text-alert" role="alert" hidden></p>
-            <button class="inline-flex items-center justify-center rounded-full bg-green px-6 py-3.5 font-semibold text-white hover:bg-green-deep" type="submit">Enviar consulta por WhatsApp</button>
-          </form>
+            <button class="btn-primary" type="submit">Consultar este mate por WhatsApp</button>
+            <p class="m-0 text-sm text-ink-soft">La vista previa es orientativa: cada mate se pinta a mano y te mostramos un boceto antes de empezar.</p>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- NOSOTROS / VIDEO -->
+    <section class="py-16 md:py-22" id="nosotros" aria-labelledby="nosotros-titulo">
+      <div class="mx-auto grid w-[min(100%-2.5rem,72rem)] items-center gap-14 md:grid-cols-2">
+        <div>
+          <h2 class="section-title" id="nosotros-titulo">Cómo nació Amora</h2>
+          <p class="mb-4 text-ink-soft">
+            Amora empezó pintando mates para regalar. Después llegaron los pedidos:
+            con el nombre, con la flor favorita, con el dibujo de la mascota.
+            Hoy cada mate sale de nuestro taller en Monte Grande, pintado a mano.
+          </p>
+          <p class="mb-4 text-ink-soft">
+            Usamos pinturas aptas y sellamos cada pieza para que dure. Si tenés una
+            idea propia, la charlamos y la hacemos a medida.
+          </p>
+          <ul class="mt-6 grid gap-2.5">
+            <li class="dot-item"><strong>Pintado a mano</strong> en cada pieza</li>
+            <li class="dot-item"><strong>Personalizados</strong> con boceto previo</li>
+            <li class="dot-item"><strong>Retiro en Monte Grande</strong> o envío</li>
+          </ul>
         </div>
-      </section>
-    </main>
+        <figure class="m-0" id="video-block" hidden>
+          <div class="relative grid aspect-[16/10] place-items-center overflow-hidden rounded-[20px] bg-green shadow-soft" id="video-frame"></div>
+          <figcaption class="mt-3 text-sm text-ink-soft" id="video-caption"></figcaption>
+        </figure>
+        <div class="relative mx-auto aspect-square w-full max-w-[260px] md:max-w-[360px]" id="nosotros-art" aria-hidden="true">
+          <div class="absolute inset-0 rounded-t-full rounded-b-[32px] bg-rose/60"></div>
+          <div class="absolute inset-x-[22%] bottom-[6%]" id="nosotros-mate"></div>
+        </div>
+      </div>
+    </section>
 
-    <aside class="rail sticky top-24 hidden flex-col gap-5 self-start xl:flex" aria-label="Publicidad"></aside>
-  </div>
+    <!-- TALLERES (solo aparece si hay talleres cargados) -->
+    <section class="bg-sky-tint py-16 md:py-22" id="talleres" aria-labelledby="talleres-titulo" hidden>
+      <div class="mx-auto w-[min(100%-2.5rem,72rem)]">
+        <div class="mb-8 max-w-[56ch]">
+          <h2 class="section-title" id="talleres-titulo">Talleres</h2>
+          <p class="text-ink-soft">Aprendé a pintar tu propio mate. Lugares limitados.</p>
+        </div>
+        <div class="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-5.5" id="workshop-grid"></div>
+      </div>
+    </section>
 
-  <footer class="border-t border-line bg-card py-8">
+    <!-- CÓMO COMPRAR -->
+    <section class="py-16 md:py-22" id="como-comprar" aria-labelledby="comprar-titulo">
+      <div class="mx-auto w-[min(100%-2.5rem,72rem)]">
+        <div class="mb-8 max-w-[56ch]">
+          <h2 class="section-title" id="comprar-titulo">Cómo comprar</h2>
+          <p class="text-ink-soft">No hay carrito: todo se coordina por WhatsApp, sin apuro.</p>
+        </div>
+        <ol class="grid gap-5.5 md:grid-cols-4">
+          <li class="step-card"><span class="step-num">1</span><h3 class="text-lg">Consultás</h3><p class="m-0 text-sm text-ink-soft">Elegís un mate o armás el tuyo y nos escribís por WhatsApp.</p></li>
+          <li class="step-card"><span class="step-num">2</span><h3 class="text-lg">Te respondemos</h3><p class="m-0 text-sm text-ink-soft">Te confirmamos precio, disponibilidad y, si es personalizado, el boceto.</p></li>
+          <li class="step-card"><span class="step-num">3</span><h3 class="text-lg">Pagás</h3><p class="m-0 text-sm text-ink-soft">Transferencia, Mercado Pago o efectivo al retirar. Los personalizados llevan seña.</p></li>
+          <li class="step-card"><span class="step-num">4</span><h3 class="text-lg">Lo recibís</h3><p class="m-0 text-sm text-ink-soft">Retiro en Monte Grande o envío. Personalizados: 7 a 15 días hábiles.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- NEGOCIOS AMIGOS -->
+    <section class="border-t border-line bg-paper-2 py-14" id="amigos" aria-labelledby="amigos-titulo" hidden>
+      <div class="mx-auto w-[min(100%-2.5rem,72rem)]">
+        <h2 class="mb-6 text-2xl" id="amigos-titulo">Negocios amigos</h2>
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4" id="ally-list"></div>
+      </div>
+    </section>
+
+    <!-- CONTACTO -->
+    <section class="py-16 md:py-22" id="contacto" aria-labelledby="contacto-titulo">
+      <div class="mx-auto grid w-[min(100%-2.5rem,72rem)] items-start gap-12 md:grid-cols-2">
+        <div>
+          <h2 class="section-title" id="contacto-titulo">Consultas</h2>
+          <p class="text-ink-soft">Escribinos por WhatsApp o seguinos en Instagram para ver los mates nuevos.</p>
+          <ul class="mt-6 grid gap-3" id="social-links"></ul>
+        </div>
+        <form class="grid gap-4 rounded-[20px] border border-line bg-card p-6 shadow-soft md:p-9" id="form-consulta" novalidate>
+          <label class="grid gap-1.5 text-sm font-medium text-ink">
+            <span>Tu nombre</span>
+            <input class="field" name="nombre" autocomplete="name">
+          </label>
+          <label class="grid gap-1.5 text-sm font-medium text-ink">
+            <span>¿Sobre qué mate?</span>
+            <select class="field" name="producto"></select>
+          </label>
+          <label class="grid gap-1.5 text-sm font-medium text-ink">
+            <span>Tu consulta</span>
+            <textarea class="field" name="mensaje" rows="4" required></textarea>
+          </label>
+          <p class="form-error m-0 text-sm font-semibold text-alert" role="alert" hidden></p>
+          <button class="btn-primary" type="submit">Enviar consulta por WhatsApp</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-line bg-card pt-8 pb-24 md:pb-8">
     <div class="mx-auto flex w-[min(100%-2.5rem,72rem)] flex-wrap justify-between gap-2 text-ink-soft">
-      <p class="m-0"><strong data-site="name">Mates Pintados</strong> · Pintados a mano, enviados a todo el país.</p>
-      <p class="m-0 text-sm">© <span id="year"></span> Todos los derechos reservados.</p>
+      <p class="m-0"><strong data-site="name">Amora Mate</strong> · Mates pintados a mano en <span data-site="place">Monte Grande</span>.</p>
+      <p class="m-0 text-sm">© <span id="year"></span> Amora Mate</p>
     </div>
   </footer>
 
@@ -215,7 +213,7 @@
     <svg class="size-7.5" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.5.1-.6.8-.8.9-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.6-1.2.1-.2 0-.3 0-.5l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.5a.9.9 0 0 0-.6.3 2.6 2.6 0 0 0-.9 2 4.5 4.5 0 0 0 1 2.4 10.3 10.3 0 0 0 4 3.5c1.5.6 2.1.7 2.9.6a2.5 2.5 0 0 0 1.6-1.1 2 2 0 0 0 .1-1.1c0-.1-.2-.2-.4-.3z"/></svg>
   </a>
 
-  <dialog class="m-auto w-[min(100%-2rem,54rem)] max-h-[calc(100vh-3rem)] overflow-auto rounded-3xl border-0 bg-card p-0 text-ink shadow-2xl backdrop:bg-ink/45" id="product-dialog" aria-labelledby="dialog-titulo">
+  <dialog class="m-auto max-h-[calc(100vh-3rem)] w-[min(100%-2rem,54rem)] overflow-auto rounded-3xl border-0 bg-card p-0 text-ink shadow-2xl backdrop:bg-ink/45" id="product-dialog" aria-labelledby="dialog-titulo">
     <button class="absolute top-3 right-3 z-10 grid size-10 place-items-center rounded-full bg-card text-2xl leading-none text-ink shadow-soft" type="button" aria-label="Cerrar">×</button>
     <div id="dialog-body"></div>
   </dialog>
