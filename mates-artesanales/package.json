@@ -1,0 +1,14 @@
+{
+  "name": "mates-artesanales",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sitio de mates pintados a mano",
+  "scripts": {
+    "build": "tailwindcss -i ./src/input.css -o ./assets/app.css --minify",
+    "watch": "tailwindcss -i ./src/input.css -o ./assets/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

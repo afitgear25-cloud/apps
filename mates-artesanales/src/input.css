@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/* Tokens de diseño: única fuente de colores, tipografías y medidas. */
+@theme {
+  --color-paper: #fbf7f0;
+  --color-paper-2: #f4efe6;
+  --color-card: #ffffff;
+  --color-ink: #2e2a26;
+  --color-ink-soft: #5d5650;
+  --color-green: #3e5c4a;
+  --color-green-deep: #2f4a3a;
+  --color-green-tint: #e6eee8;
+  --color-marigold: #f2b84b;
+  --color-rose: #f4b6b0;
+  --color-sky: #cfe6f2;
+  --color-sky-tint: #eef6fa;
+  --color-line: #e8e0d3;
+  --color-alert: #9a3b2e;
+
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --shadow-soft: 0 1px 2px rgb(46 42 38 / 0.06), 0 8px 24px rgb(46 42 38 / 0.06);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 88px;
+  }
+  body {
+    @apply bg-paper font-body text-ink antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-display text-green-deep;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-3 outline-marigold rounded-md;
+  }
+}
+
+@layer components {
+  /* Campos de formulario: un solo lugar para estilo, foco y tamaño. */
+  .field {
+    @apply w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base font-normal text-ink;
+  }
+  .field:focus {
+    @apply border-green shadow-[0_0_0_3px_var(--color-green-tint)] outline-none;
+  }
+}
