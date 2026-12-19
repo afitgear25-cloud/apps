@@ -163,9 +163,11 @@ Deno.serve(async (req) => {
         citaciones: cits.sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora)).map((c) => ({
           id: c.id, equipoId: c.equipoId, competicion: competicion(c.competicionId), fecha: c.fecha, hora: c.hora, presentacion: c.presentacion,
           rival: c.rival, condicion: c.condicion, lugar: c.lugar, micro: !!c.micro, microHora: c.microHora, microLugar: c.microLugar,
+          microValor: c.microValor ?? '', llevar: c.llevar ?? '',
+          esquema: c.publicarFormacion ? c.esquema : undefined, titulares: c.publicarFormacion ? (c.titulares ?? []).map((id: string | null) => (id && nombreJug.has(id) ? id : null)) : undefined,
           notas: c.notas, suspendida: !!c.suspendida, resultado: c.resultado ?? null, fotoResultado: url(c.fotoResultado),
-          citados: (c.citados ?? []).filter((id: string) => nombreJug.has(id)).map((id: string) => ({ id, nombre: nombreJug.get(id), estado: resp.get(`${c.id}|${id}`)?.estado ?? null }))
-            .sort((a: any, b: any) => a.nombre.localeCompare(b.nombre)),
+          citados: (c.citados ?? []).filter((id: string) => nombreJug.has(id)).map((id: string) => ({ id, nombre: nombreJug.get(id), estado: resp.get(`${c.id}|${id}`)?.estado ?? null, dorsal: c.dorsales?.[id] }))
+            .sort((a: any, b: any) => (a.dorsal ?? 999) - (b.dorsal ?? 999) || a.nombre.localeCompare(b.nombre)),
         })),
         eventos: eventos.map((f) => f.data).filter((e) => e.fecha >= hoyAR(-1) && paraEquipos(e.equipos, mios))
           .sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora)).slice(0, 80)

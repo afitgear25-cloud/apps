@@ -150,14 +150,20 @@ export interface Citacion {
   competicionId: string
   fecha: string // YYYY-MM-DD
   hora: string // hora del partido
-  presentacion: string // hora de presentación ('' si no hay)
+  presentacion: string // hora para estar en el vestuario ('' si no hay)
   rival: string
   condicion: 'local' | 'visitante' | 'neutral'
   lugar: string
   micro: boolean
   microHora: string
   microLugar: string
+  microValor?: string // lo que cuesta el micro, ej. "$3.000"
+  llevar?: string // qué tienen que llevar
   citados: string[] // ids de jugadores
+  dorsales?: Record<string, number> // jugadorId → número de camiseta
+  esquema?: string // formación, ej. "4-4-2"
+  titulares?: (string | null)[] // jugadorId por puesto (0 = arquero)
+  publicarFormacion?: boolean // las familias ven la formación
   notas: string
   suspendida?: boolean
   resultado?: { favor: number; contra: number }

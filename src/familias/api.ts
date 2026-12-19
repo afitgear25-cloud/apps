@@ -11,11 +11,12 @@ const URL_SB = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const KEY_SB = import.meta.env.VITE_SUPABASE_KEY as string | undefined
 export const modoPrueba = !(URL_SB && KEY_SB)
 
-export interface CitadoF { id: string; nombre: string; estado: Transporte | null }
+export interface CitadoF { id: string; nombre: string; estado: Transporte | null; dorsal?: number }
 export interface CitacionF {
   id: string; equipoId: string; competicion: string; fecha: string; hora: string; presentacion: string
   rival: string; condicion: 'local' | 'visitante' | 'neutral'; lugar: string
-  micro: boolean; microHora: string; microLugar: string; notas: string; suspendida: boolean
+  micro: boolean; microHora: string; microLugar: string; microValor?: string; llevar?: string; notas: string; suspendida: boolean
+  esquema?: string; titulares?: (string | null)[] // solo si el club publicó la formación
   resultado: { favor: number; contra: number } | null
   fotoResultado?: string
   citados: CitadoF[]
@@ -119,10 +120,11 @@ function demo(b: Record<string, unknown>): unknown {
         .map((c) => ({ ...c, imagen: fotoDemo(c.imagen) })),
       citaciones: db.citaciones.filter((c) => mios.includes(c.equipoId) && c.fecha >= hoyLocal(-120)).sort((x, y) => (x.fecha + x.hora).localeCompare(y.fecha + y.hora)).map((c) => ({
         id: c.id, equipoId: c.equipoId, competicion: comp(c.competicionId), fecha: c.fecha, hora: c.hora, presentacion: c.presentacion, rival: c.rival,
-        condicion: c.condicion, lugar: c.lugar, micro: c.micro, microHora: c.microHora, microLugar: c.microLugar, notas: c.notas, suspendida: !!c.suspendida,
+        condicion: c.condicion, lugar: c.lugar, micro: c.micro, microHora: c.microHora, microLugar: c.microLugar, microValor: c.microValor ?? '', llevar: c.llevar ?? '', notas: c.notas, suspendida: !!c.suspendida,
+        esquema: c.publicarFormacion ? c.esquema : undefined, titulares: c.publicarFormacion ? c.titulares : undefined,
         resultado: c.resultado ?? null, fotoResultado: fotoDemo(c.fotoResultado),
-        citados: c.citados.map((id) => ({ id, nombre: nombreJ(id), estado: db.respuestas.find((r) => r.id === `${c.id}|${id}`)?.estado ?? null }))
-          .filter((x) => x.nombre).sort((x, y) => x.nombre.localeCompare(y.nombre)),
+        citados: c.citados.map((id) => ({ id, nombre: nombreJ(id), estado: db.respuestas.find((r) => r.id === `${c.id}|${id}`)?.estado ?? null, dorsal: c.dorsales?.[id] }))
+          .filter((x) => x.nombre).sort((x, y) => (x.dorsal ?? 999) - (y.dorsal ?? 999) || x.nombre.localeCompare(y.nombre)),
       })),
       eventos: db.eventos.filter((e) => e.fecha >= hoyLocal(-1) && para(e.equipos)).sort((x, y) => (x.fecha + x.hora).localeCompare(y.fecha + y.hora))
         .map((e) => ({ ...e, equipos: e.equipos.filter((x) => mios.includes(x)) })),

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { Transporte } from '../data/types'
 import { DIAS, DIAS_CORTO, MESES, fechaLarga, pesos } from '../lib/util'
 import { Icono, IconoWhatsApp, type NombreIcono } from '../components/Icono'
+import { compartirImagen, dibujarFormacion, nombreArchivo, separarNombre } from '../lib/formacion'
 import { api, ErrorApi, modoPrueba, normalizar, type CitacionF, type Datos, type EquipoF } from './api'
 import { activarAvisos, desactivarAvisos, estadoAvisos, sincronizarAvisos, type EstadoAvisos } from './avisos'
 
@@ -386,7 +387,7 @@ function ProximoPartido({ c, d, eq, g, onClick }: { c: CitacionF; d: Datos; eq: 
         </div>
         <div className="relative flex flex-wrap justify-center gap-1.5 px-4 pb-3">
           <Chip tono={c.condicion === 'local' ? 'blanco' : 'gris'}>{CONDICION[c.condicion]}</Chip>
-          {c.presentacion && <Chip><Icono n="reloj" className="w-3 h-3" />Presentación {c.presentacion}</Chip>}
+          {c.presentacion && <Chip><Icono n="reloj" className="w-3 h-3" />Vestuario {c.presentacion}</Chip>}
           {c.micro && <Chip><Icono n="micro" className="w-3 h-3" />Micro{c.microHora ? ` ${c.microHora}` : ''}</Chip>}
         </div>
         {mios.length > 0 && <div className="relative px-4 pb-3 flex flex-col gap-1">
@@ -617,16 +618,18 @@ function Agenda({ d, eq, g, actualizarG, recargar }: { d: Datos; eq: EquipoF; g:
           )
         })}
       </div>
-      {cit && <DetalleCitacion c={cit} eq={eq} g={g} actualizarG={actualizarG} onClose={() => setAbierta(null)} recargar={recargar} />}
+      {cit && <DetalleCitacion c={cit} eq={eq} g={g} club={d.club} actualizarG={actualizarG} onClose={() => setAbierta(null)} recargar={recargar} />}
     </>
   )
 }
 
-function DetalleCitacion({ c, eq, g, actualizarG, onClose, recargar }: { c: CitacionF; eq: EquipoF; g: Guardado; actualizarG: (f: (x: Guardado) => Guardado) => void; onClose: () => void; recargar: () => Promise<void> }) {
+function DetalleCitacion({ c, eq, g, club, actualizarG, onClose, recargar }: { c: CitacionF; club: Datos['club']; eq: EquipoF; g: Guardado; actualizarG: (f: (x: Guardado) => Guardado) => void; onClose: () => void; recargar: () => Promise<void> }) {
   const [elegido, setElegido] = useState<string | null>(null)
   const jugador = c.citados.find((x) => x.id === elegido)
   const contar = (e: Transporte) => c.citados.filter((x) => x.estado === e).length
   const profe = eq.entrenadores.find((e) => e.telefono)
+  const hayFormacion = !!c.esquema && !!c.titulares?.some(Boolean)
+  const [vista, setVista] = useState<'lista' | 'formacion'>(hayFormacion ? 'formacion' : 'lista')
   const dato = (icono: NombreIcono, titulo: string, valor: ReactNode) => (
     <div className="flex items-start gap-3 py-2.5 border-b border-white/5 last:border-0">
       <Icono n={icono} className="w-5 h-5 text-rojo-claro mt-0.5 shrink-0" />
@@ -642,13 +645,20 @@ function DetalleCitacion({ c, eq, g, actualizarG, onClose, recargar }: { c: Cita
       </div>
       <div className="bg-panel-2 rounded-2xl px-4 py-1 mb-3">
         {dato('agenda', 'Fecha', <>{fechaLarga(c.fecha)} · <span className="num">{c.hora}</span> h</>)}
-        {c.presentacion && dato('reloj', 'Presentación', <><span className="num">{c.presentacion}</span> h</>)}
+        {c.presentacion && dato('reloj', 'Vestuario', <><span className="num">{c.presentacion}</span> h</>)}
         {c.lugar && dato('ubicacion', 'Lugar', <a href={linkMapa(c.lugar)} target="_blank" rel="noreferrer" className="underline decoration-rojo underline-offset-2">{c.lugar}</a>)}
-        {c.micro && dato('micro', 'Micro del club', <>{c.microHora ? `Sale ${c.microHora} h` : 'Hay micro'}{c.microLugar ? ` · ${c.microLugar}` : ''}</>)}
+        {c.micro && dato('micro', 'Micro del club', <>{c.microHora ? `Sale ${c.microHora} h` : 'Hay micro'}{c.microLugar ? ` · ${c.microLugar}` : ''}{c.microValor ? <> · <span className="text-amber-300">Valor {c.microValor}</span></> : ''}</>)}
+        {c.llevar && dato('tienda', 'Qué llevar', <span className="whitespace-pre-line">{c.llevar}</span>)}
       </div>
       {c.notas && <p className="text-sm text-zinc-300 border-l-2 border-rojo pl-3 mb-3 whitespace-pre-line">{c.notas}</p>}
 
-      {!c.suspendida && <>
+      {!c.suspendida && hayFormacion && (
+        <div className="grid grid-cols-2 gap-1 bg-panel-2 border border-borde rounded-2xl p-1 mt-4">
+          {(['formacion', 'lista'] as const).map((v) => <button key={v} onClick={() => setVista(v)} className={`py-2 rounded-xl text-xs font-bold uppercase tracking-widest ${vista === v ? 'bg-gradient-to-b from-rojo to-rojo-osc text-white' : 'text-tenue'}`}>{v === 'formacion' ? 'Formación' : 'Lista'}</button>)}
+        </div>
+      )}
+      {!c.suspendida && hayFormacion && vista === 'formacion' && <FormacionF c={c} eq={eq} club={club} />}
+      {!c.suspendida && (!hayFormacion || vista === 'lista') && <>
         <div className="flex items-end justify-between mt-4 mb-1">
           <h3 className="titular text-xl">Citados <span className="text-tenue">({c.citados.length})</span></h3>
           <div className="text-xs text-tenue flex gap-3 font-semibold">
@@ -663,7 +673,9 @@ function DetalleCitacion({ c, eq, g, actualizarG, onClose, recargar }: { c: Cita
             const mio = g.misChicos.includes(x.id)
             return (
               <button key={x.id} onClick={() => setElegido(x.id)} className={`w-full flex items-center gap-3 px-3 py-3 text-left active:bg-white/5 ${mio ? 'bg-rojo/10' : ''}`}>
-                <span className="w-6 text-center titular text-sm text-tenue num">{i + 1}</span>
+                {x.dorsal != null
+                  ? <span className="w-8 h-8 shrink-0 rounded-lg bg-rojo text-white titular text-lg flex items-center justify-center num">{x.dorsal}</span>
+                  : <span className="w-8 text-center titular text-sm text-tenue num">{i + 1}</span>}
                 <span className="flex-1 font-medium min-w-0 truncate">{x.nombre}{mio && <span className="ml-1.5 text-[10px] font-bold uppercase tracking-wider bg-rojo text-white rounded px-1.5 py-0.5">Tu hijo</span>}</span>
                 {x.estado
                   ? <span className={`w-8 h-8 rounded-full flex items-center justify-center ${x.estado === 'no' ? 'bg-rojo/20 text-rojo-claro' : 'bg-emerald-500/15 text-emerald-300'}`}><Icono n={TRANSPORTE[x.estado].icono} className="w-4 h-4" /></span>
@@ -676,6 +688,37 @@ function DetalleCitacion({ c, eq, g, actualizarG, onClose, recargar }: { c: Cita
       </>}
       {jugador && <Responder c={c} eq={eq} jugador={jugador} g={g} actualizarG={actualizarG} onClose={() => setElegido(null)} recargar={recargar} profe={profe} />}
     </Hoja>
+  )
+}
+
+/** Imagen de la formación publicada por el club (la misma que arma el entrenador). */
+function FormacionF({ c, eq, club }: { c: CitacionF; eq: EquipoF; club: Datos['club'] }) {
+  const [cv, setCv] = useState<HTMLCanvasElement | null>(null)
+  const [src, setSrc] = useState('')
+  useEffect(() => {
+    let vivo = true
+    const tit = c.titulares ?? []
+    const jug = (id: string | null) => { const x = c.citados.find((y) => y.id === id); return x ? { ...separarNombre(x.nombre), dorsal: x.dorsal } : null }
+    const d = fechaDe(c.fecha)
+    const l2 = [c.presentacion && `Vestuario ${c.presentacion} h`, c.micro && `Micro${c.microHora ? ` ${c.microHora} h` : ''}${c.microLugar ? ` desde ${c.microLugar}` : ''}${c.microValor ? ` (${c.microValor})` : ''}`].filter(Boolean).join(' · ')
+    void dibujarFormacion({
+      club: club.nombre, escudo: club.escudo,
+      etiqueta: `Citación · ${c.competicion || 'Partido'}`,
+      titulo: `${corto(eq)} vs ${c.rival}`,
+      lineas: [`${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()} · Partido ${c.hora} h · ${CONDICION[c.condicion]}`, l2, c.lugar && `Lugar: ${c.lugar}`].filter((x): x is string => !!x),
+      esquema: c.esquema!,
+      titulares: tit.map(jug),
+      suplentes: c.citados.filter((x) => !tit.includes(x.id)).map((x) => jug(x.id)!),
+      pie: `${club.nombre}${club.temporada ? ` · Temporada ${club.temporada}` : ''}`,
+    }).then((x) => { if (vivo) { setCv(x); setSrc(x.toDataURL('image/png')) } })
+    return () => { vivo = false }
+  }, [c, eq, club])
+  return (
+    <div className="mt-3">
+      {src ? <img src={src} alt="Formación" className="w-full rounded-2xl border border-white/10" /> : <div className="aspect-[4/5] rounded-2xl bg-panel-2 animate-pulse" />}
+      <Boton v="oscuro" className="w-full mt-2 uppercase text-sm" disabled={!cv} onClick={() => void compartirImagen(cv!, nombreArchivo(`citados ${eq.nombre} vs ${c.rival}`))}>Guardar o compartir imagen</Boton>
+      <p className="text-xs text-tenue mt-2 text-center">Para confirmar si va tu hijo, entrá en <b className="text-white">Lista</b>.</p>
+    </div>
   )
 }
 

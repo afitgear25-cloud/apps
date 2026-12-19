@@ -68,3 +68,4 @@ label { display: block; font-size: 0.72rem; color: var(--color-tenue); margin-bo
 /* Bastones rojos y blancos, como la camiseta y el escudo */
 @utility camiseta { background-image: repeating-linear-gradient(90deg, var(--color-rojo) 0 26px, #ffffff 26px 52px); }
 @utility filete { background-image: repeating-linear-gradient(90deg, var(--color-rojo) 0 14px, #ffffff 14px 28px); }
+label:has(> input[type="checkbox"]) { text-transform: none; letter-spacing: normal; font-weight: 500; font-size: .875rem; }

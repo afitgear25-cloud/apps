@@ -10,6 +10,7 @@ import { veEquipo } from '../lib/permisos'
 import { borrarFotos, recordarCitacion } from '../data/nube'
 import { fechaLarga, hoy, uid } from '../lib/util'
 import { Boton, Campo, Chip, FotoInput, Modal, Pestanas, Titulo, Vacio } from '../components/ui'
+import { EditorFormacion, ImagenFormacion, citadosOrdenados, tieneFormacion, titularesDe } from '../components/EditorFormacion'
 
 const CONDICION = { local: 'Local', visitante: 'Visitante', neutral: 'Neutral' } as const
 
@@ -115,7 +116,8 @@ function FormCitacion({ db, u, inicial, onClose }: { db: DB; u: Usuario; inicial
   const toggle = (id: string) => set('citados', c.citados.includes(id) ? c.citados.filter((x) => x !== id) : [...c.citados, id])
   const valido = c.equipoId && c.competicionId && c.fecha && c.hora && c.rival.trim() && c.citados.length > 0
   const guardar = () => {
-    const nueva: Citacion = { ...c, id: c.id || uid(), rival: c.rival.trim(), por: c.por || u.nombre }
+    const dorsales = Object.fromEntries(Object.entries(c.dorsales ?? {}).filter(([id]) => c.citados.includes(id)))
+    const nueva: Citacion = { ...c, id: c.id || uid(), rival: c.rival.trim(), por: c.por || u.nombre, dorsales, titulares: c.esquema ? titularesDe(c) : undefined }
     actualizar((d) => {
       d.citaciones = [...d.citaciones.filter((x) => x.id !== nueva.id), nueva]
       // Si alguien dejó de estar citado, su respuesta ya no cuenta.
@@ -125,23 +127,26 @@ function FormCitacion({ db, u, inicial, onClose }: { db: DB; u: Usuario; inicial
   }
   return (
     <Modal titulo={inicial.id ? 'Editar citación' : 'Nueva citación'} onClose={onClose}>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2">
         <Campo label="Categoría *">
           <select value={c.equipoId} onChange={(e) => setC((x) => ({ ...x, equipoId: e.target.value, citados: [] }))}>
             <option value="">Elegir…</option>
             {misEquipos.map((e) => <option key={e.id} value={e.id}>{nombreEquipo(db, e.id)}</option>)}
           </select>
         </Campo>
-        <Campo label="Competición *">
-          <select value={c.competicionId} onChange={(e) => setC((x) => ({ ...x, competicionId: e.target.value, citados: [] }))}>
-            {comps.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
-          </select>
-        </Campo>
       </div>
+      <Campo label="Competición *">
+        <div className="flex flex-wrap gap-1.5">
+          {comps.map((x) => (
+            <button key={x.id} type="button" onClick={() => setC((y) => ({ ...y, competicionId: x.id, citados: y.competicionId === x.id ? y.citados : [] }))}
+              className={`px-4 py-2 rounded-xl text-sm font-bold border transition ${c.competicionId === x.id ? 'bg-rojo border-rojo text-white' : 'border-borde text-zinc-300'}`}>{x.nombre}</button>
+          ))}
+        </div>
+      </Campo>
       <div className="grid grid-cols-3 gap-2">
         <Campo label="Fecha *"><input type="date" value={c.fecha} onChange={(e) => set('fecha', e.target.value)} /></Campo>
         <Campo label="Hora partido *"><input type="time" value={c.hora} onChange={(e) => set('hora', e.target.value)} /></Campo>
-        <Campo label="Presentación"><input type="time" value={c.presentacion} onChange={(e) => set('presentacion', e.target.value)} /></Campo>
+        <Campo label="Vestuario"><input type="time" value={c.presentacion} onChange={(e) => set('presentacion', e.target.value)} /></Campo>
       </div>
       <Campo label="Rival *"><input value={c.rival} placeholder="Nombre del club rival" onChange={(e) => set('rival', e.target.value)} /></Campo>
       <Campo label="Condición">
@@ -155,9 +160,10 @@ function FormCitacion({ db, u, inicial, onClose }: { db: DB; u: Usuario; inicial
 
       <label className="flex items-center gap-2 text-sm text-white mb-2"><input type="checkbox" checked={c.micro} onChange={(e) => set('micro', e.target.checked)} /> Hay micro del club</label>
       {c.micro && (
-        <div className="grid grid-cols-[110px_1fr] gap-2">
+        <div className="grid grid-cols-[110px_1fr_110px] gap-2">
           <Campo label="Sale a las"><input type="time" value={c.microHora} onChange={(e) => set('microHora', e.target.value)} /></Campo>
           <Campo label="Sale de"><input value={c.microLugar} placeholder="Puerta del club" onChange={(e) => set('microLugar', e.target.value)} /></Campo>
+          <Campo label="Valor"><input value={c.microValor ?? ''} placeholder="$3.000" onChange={(e) => set('microValor', e.target.value)} /></Campo>
         </div>
       )}
 
@@ -170,15 +176,16 @@ function FormCitacion({ db, u, inicial, onClose }: { db: DB; u: Usuario; inicial
         </div>
       </div>
       {!c.equipoId ? <p className="text-sm text-tenue mb-3">Elegí la categoría.</p> : (
-        <div className="border border-borde rounded-xl max-h-64 overflow-y-auto divide-y divide-borde mb-2">
+        <div className="grid grid-cols-2 gap-1.5 max-h-80 overflow-y-auto mb-2 pr-1">
           {visibles.map((j) => {
             const fuera = !candidatos.includes(j)
+            const si = c.citados.includes(j.id)
             return (
-              <label key={j.id} className="flex items-center gap-2 px-3 py-2 m-0 text-sm text-white cursor-pointer hover:bg-panel-2">
-                <input type="checkbox" checked={c.citados.includes(j.id)} onChange={() => toggle(j.id)} />
-                <span className="flex-1">{nombreCompleto(j)}</span>
-                {fuera && <span className="text-xs text-amber-300">no inscripto en {nombreCompeticion(db, c.competicionId)}</span>}
-              </label>
+              <button type="button" key={j.id} onClick={() => toggle(j.id)}
+                className={`flex items-center gap-2 text-left rounded-xl border px-2.5 py-2 text-sm transition ${si ? 'bg-rojo/20 border-rojo text-white' : 'bg-panel-2 border-borde text-zinc-300'}`}>
+                <span className={`w-5 h-5 shrink-0 rounded-md border-2 flex items-center justify-center text-xs font-black ${si ? 'bg-rojo border-rojo' : 'border-zinc-600'}`}>{si ? '✓' : ''}</span>
+                <span className="min-w-0 leading-tight"><b className="block truncate">{j.apellido}</b><span className="block truncate text-xs text-tenue">{j.nombre}{fuera ? ' · no inscripto' : ''}</span></span>
+              </button>
             )
           })}
           {!visibles.length && <p className="text-sm text-tenue p-3">No hay jugadores de {nombreEquipo(db, c.equipoId)} inscriptos en {nombreCompeticion(db, c.competicionId)}. Se marca en la ficha de cada jugador.</p>}
@@ -188,7 +195,18 @@ function FormCitacion({ db, u, inicial, onClose }: { db: DB; u: Usuario; inicial
         <label className="flex items-center gap-2 text-xs text-tenue mb-3"><input type="checkbox" checked={verTodos} onChange={(e) => setVerTodos(e.target.checked)} /> Mostrar también los {otros.length} no inscriptos en esta competición</label>
       )}
 
-      <Campo label="Notas para las familias"><textarea rows={2} value={c.notas} placeholder="Llevar camiseta alternativa, DNI, etc." onChange={(e) => set('notas', e.target.value)} /></Campo>
+      <Campo label="Qué tienen que llevar"><textarea rows={2} value={c.llevar ?? ''} placeholder="Camiseta alternativa, canilleras, DNI, vianda…" onChange={(e) => set('llevar', e.target.value)} /></Campo>
+      <Campo label="Notas para las familias"><textarea rows={2} value={c.notas} placeholder="Cualquier otra aclaración" onChange={(e) => set('notas', e.target.value)} /></Campo>
+
+      {c.citados.length > 0 && (
+        <details className="mb-3 border border-borde rounded-xl p-3 bg-panel-2/40" open={!!c.esquema}>
+          <summary className="cursor-pointer font-display font-bold uppercase text-lg tracking-wide">Formación y números <span className="text-xs text-tenue normal-case font-sans font-normal tracking-normal">(opcional)</span></summary>
+          <div className="mt-3">
+            <EditorFormacion db={db} c={c} onChange={(p) => setC((x) => ({ ...x, ...p }))} />
+            <label className="flex items-center gap-2 text-sm text-white mt-3 normal-case tracking-normal"><input type="checkbox" checked={!!c.publicarFormacion} onChange={(e) => set('publicarFormacion', e.target.checked)} /> Mostrar la formación a las familias</label>
+          </div>
+        </details>
+      )}
       {inicial.id && <label className="flex items-center gap-2 text-sm text-white mb-3"><input type="checkbox" checked={!!c.suspendida} onChange={(e) => set('suspendida', e.target.checked)} /> Partido suspendido</label>}
 
       <div className="flex gap-2 mt-2">
@@ -213,10 +231,9 @@ function DetalleCitacion({ db, u, c, onClose, onEditar }: { db: DB; u: Usuario; 
   const [copiado, setCopiado] = useState(false)
   const [aviso, setAviso] = useState('')
   const r = resumenRespuestas(db, c)
-  const citados = c.citados
-    .map((id) => db.jugadores.find((j) => j.id === id))
-    .filter((j) => !!j)
-    .sort((a, b) => a.apellido.localeCompare(b.apellido))
+  const citados = citadosOrdenados(db, c)
+  const num = (id: string) => c.dorsales?.[id]
+  const titulares = titularesDe(c)
   const jugado = c.fecha <= hoy()
 
   const marcar = (jugadorId: string, estado: Transporte | null) => {
@@ -231,11 +248,13 @@ function DetalleCitacion({ db, u, c, onClose, onEditar }: { db: DB; u: Usuario; 
   const textoWhatsApp = () => [
     `*Citación ${nombreEquipo(db, c.equipoId)} · ${nombreCompeticion(db, c.competicionId)}*`,
     `vs ${c.rival} (${CONDICION[c.condicion].toLowerCase()})`,
-    `📅 ${fechaLarga(c.fecha)} · ${c.hora} h${c.presentacion ? ` (presentarse ${c.presentacion} h)` : ''}`,
+    `📅 ${fechaLarga(c.fecha)} · partido ${c.hora} h`,
+    c.presentacion ? `👕 Vestuario: ${c.presentacion} h` : null,
     c.lugar ? `📍 ${c.lugar}` : null,
-    c.micro ? `🚌 Micro del club${c.microHora ? ` · sale a las ${c.microHora} h` : ''}${c.microLugar ? ` de ${c.microLugar}` : ''}` : null,
+    c.micro ? `🚌 Micro del club${c.microHora ? ` · sale ${c.microHora} h` : ''}${c.microLugar ? ` de ${c.microLugar}` : ''}${c.microValor ? ` · valor ${c.microValor}` : ''}` : null,
+    c.llevar ? `🎒 Llevar: ${c.llevar}` : null,
     '',
-    ...citados.map((j, i) => `${i + 1}. ${j.apellido}, ${j.nombre}`),
+    ...citados.map((j, i) => `${num(j.id) ?? i + 1}. ${j.apellido}, ${j.nombre}${tieneFormacion(c) && !titulares.includes(j.id) ? ' (S)' : ''}`),
     c.notas ? `\n${c.notas}` : null,
   ].filter((x) => x !== null).join('\n')
 
@@ -246,9 +265,10 @@ function DetalleCitacion({ db, u, c, onClose, onEditar }: { db: DB; u: Usuario; 
         <Chip tono={c.condicion === 'local' ? 'blanco' : 'gris'}>{CONDICION[c.condicion]}</Chip>
         {c.suspendida && <Chip tono="amarillo">Suspendido</Chip>}
       </div>
-      <p className="text-sm">{fechaLarga(c.fecha)} · <b>{c.hora} h</b>{c.presentacion && <> · presentarse {c.presentacion} h</>}</p>
+      <p className="text-sm">{fechaLarga(c.fecha)} · <b>{c.hora} h</b>{c.presentacion && <> · vestuario {c.presentacion} h</>}</p>
       {c.lugar && <p className="text-sm text-tenue">📍 {c.lugar}</p>}
-      {c.micro && <p className="text-sm text-tenue">🚌 Micro: {[c.microHora && `${c.microHora} h`, c.microLugar].filter(Boolean).join(' · ') || 'sí'}</p>}
+      {c.micro && <p className="text-sm text-tenue">🚌 Micro: {[c.microHora && `${c.microHora} h`, c.microLugar, c.microValor].filter(Boolean).join(' · ') || 'sí'}</p>}
+      {c.llevar && <p className="text-sm text-tenue">🎒 Llevar: {c.llevar}</p>}
       {c.notas && <p className="text-sm text-tenue mt-1">{c.notas}</p>}
 
       <div className="grid grid-cols-4 gap-1.5 my-3 text-center">
@@ -258,13 +278,22 @@ function DetalleCitacion({ db, u, c, onClose, onEditar }: { db: DB; u: Usuario; 
         <Cuenta n={r.sin} texto="Sin responder" alerta={r.sin > 0} />
       </div>
 
+      {tieneFormacion(c) && <>
+        <div className="flex items-center justify-between mb-1.5">
+          <h3 className="font-display font-extrabold uppercase text-xl">Formación {c.esquema}</h3>
+          <Chip tono={c.publicarFormacion ? 'verde' : 'gris'}>{c.publicarFormacion ? 'Visible para familias' : 'Solo staff'}</Chip>
+        </div>
+        <ImagenFormacion db={db} c={c} />
+      </>}
+
       <div className="border border-borde rounded-xl divide-y divide-borde mb-3">
         {citados.map((j) => {
           const resp = respuestaDe(db, c.id, j.id)
           return (
             <div key={j.id} className="px-3 py-2 text-sm">
               <div className="flex items-center gap-2">
-                <span className="flex-1 font-semibold">{nombreCompleto(j)}</span>
+                <span className="w-7 h-7 shrink-0 rounded-md bg-rojo text-white font-display font-extrabold flex items-center justify-center">{num(j.id) ?? '–'}</span>
+                <span className="flex-1 font-semibold">{nombreCompleto(j)}{tieneFormacion(c) && !titulares.includes(j.id) && <span className="text-xs text-tenue font-normal"> · suplente</span>}</span>
                 <select className="w-auto! py-1! text-xs!" value={resp?.estado ?? ''} onChange={(e) => marcar(j.id, (e.target.value || null) as Transporte | null)}>
                   <option value="">Sin responder</option>
                   {(Object.keys(TRANSPORTE) as Transporte[]).filter((t) => c.micro || t !== 'micro').map((t) => <option key={t} value={t}>{TRANSPORTE[t].icono} {TRANSPORTE[t].corto}</option>)}
@@ -309,6 +338,7 @@ function DetalleCitacion({ db, u, c, onClose, onEditar }: { db: DB; u: Usuario; 
 
       <div className="flex flex-wrap gap-2">
         <Boton onClick={onEditar}>Editar</Boton>
+        {!tieneFormacion(c) && !c.suspendida && <Boton v="oscuro" onClick={onEditar}>⚽ Armar formación</Boton>}
         <Boton v="oscuro" onClick={async () => {
           try { await navigator.clipboard.writeText(textoWhatsApp()); setCopiado(true); setTimeout(() => setCopiado(false), 2000) } catch { alert(textoWhatsApp()) }
         }}>{copiado ? '¡Copiado!' : 'Copiar lista para WhatsApp'}</Boton>
