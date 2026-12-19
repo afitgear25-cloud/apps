@@ -1,21 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 18 924 1046" width="924" height="1046">
   <defs>
-    <clipPath id="c"><path d="M50 10 L88 20 V56 C88 83 70 99 50 109 C30 99 12 83 12 56 V20 Z"/></clipPath>
-    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9d9de"/></linearGradient>
+    <clipPath id="dentro"><path d="M117 238 L335 60 Q490 113 650 60 L869 238 L863 921 Q690 946 492 1025 Q294 946 123 921 Z"/></clipPath>
   </defs>
-  <path d="M50 3 L95 15 V56 C95 89 74 106 50 117 C26 106 5 89 5 56 V15 Z" fill="url(#g)"/>
-  <path d="M50 7 L91 17.8 V56 C91 86 71.5 102.5 50 112.6 C28.5 102.5 9 86 9 56 V17.8 Z" fill="#08080a"/>
-  <g clip-path="url(#c)">
-    <rect x="0" y="0" width="100" height="120" fill="#08080a"/>
-    <g fill="#d4112f">
-      <rect x="12" y="55" width="12.6" height="60"/>
-      <rect x="37.4" y="55" width="12.6" height="60"/>
-      <rect x="50" y="55" width="12.6" height="60"/>
-      <rect x="75.4" y="55" width="12.6" height="60"/>
+  <!-- borde blanco exterior y contorno rojo -->
+  <path d="M52 212 L330 36 Q490 92 655 36 L938 212 Q900 214 884 238 L878 935 Q700 960 492 1045 Q285 960 108 935 L102 238 Q88 214 52 212 Z" fill="#d6001c" stroke="#ffffff" stroke-width="14" stroke-linejoin="round" paint-order="stroke"/>
+  <g clip-path="url(#dentro)">
+    <rect x="0" y="0" width="984" height="1080" fill="#ffffff"/>
+    <g fill="#d6001c">
+      <rect x="105" y="0" width="70.5" height="1080"/>
+      <rect x="246" y="0" width="70.5" height="1080"/>
+      <rect x="387" y="0" width="70.5" height="1080"/>
+      <rect x="528" y="0" width="70.5" height="1080"/>
+      <rect x="669" y="0" width="70.5" height="1080"/>
+      <rect x="810" y="0" width="70.5" height="1080"/>
     </g>
-    <rect x="0" y="51" width="100" height="4" fill="#ffffff"/>
-    <rect x="0" y="55" width="100" height="1.5" fill="#08080a" opacity=".5"/>
+    <!-- banda blanca -->
+    <path d="M90 560 L900 255 L900 481 L90 786 Z" fill="#ffffff" stroke="#d6001c" stroke-width="12"/>
   </g>
-  <path d="M50 14.5 l2.35 4.8 5.3.77 -3.83 3.73 .9 5.27 -4.72-2.48 -4.72 2.48 .9-5.27 -3.83-3.73 5.3-.77z" fill="#e8c46a"/>
-  <text x="50" y="48.5" font-family="'Arial Black', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="900" fill="#ffffff" text-anchor="middle" letter-spacing="-0.5">CA</text>
+  <text x="500" y="583" transform="rotate(-20.6 500 525)" font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif" font-weight="700" font-size="160" fill="#d6001c" text-anchor="middle" textLength="700" lengthAdjust="spacingAndGlyphs">C.S.yD.S.M.</text>
 </svg>

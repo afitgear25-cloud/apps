@@ -219,7 +219,7 @@ export default function App() {
             <Icono n="actualizar" className={`w-4.5 h-4.5 ${cargando ? 'animate-spin' : ''}`} />
           </button>
         </div>
-        <div className="h-[3px] bg-[linear-gradient(90deg,var(--color-rojo)_0_40%,#fff_40%_60%,var(--color-rojo)_60%)]" />
+        <div className="h-1 filete" />
       </header>
       {modoPrueba && <div className="bg-amber-400/15 text-amber-200 text-[11px] font-semibold uppercase tracking-wider text-center py-1">Modo prueba · datos de ejemplo</div>}
       {error && <div className="bg-amber-400/15 border-b border-amber-400/40 text-amber-200 text-sm px-4 py-2">{error}</div>}

@@ -31,7 +31,7 @@ export function Login() {
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 estadio relative">
       <div className="absolute inset-0 rayas pointer-events-none" />
       <div className="relative flex flex-col items-center w-full">
-      <Escudo src={db.config.escudo} className="w-32 h-36 mb-4 drop-shadow-[0_0_35px_rgba(212,17,47,0.55)] entrar" />
+      <Escudo src={db.config.escudo} className="w-32 h-36 mb-4 drop-shadow-[0_0_35px_rgba(208,2,27,0.55)] entrar" />
       <div className="text-[11px] font-bold uppercase tracking-[.3em] text-rojo-claro mb-1">Panel de gestión</div>
       <h1 className="titular text-5xl text-center">{db.config.clubNombre}</h1>
       <p className="text-tenue mb-8 mt-1">Temporada {db.config.temporada}</p>

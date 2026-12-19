@@ -149,7 +149,7 @@ export function crearSeed(): DB {
   return {
     version: 1,
     config: {
-      clubNombre: 'Club Atlético',
+      clubNombre: 'San Martín',
       temporada,
       competiciones: [
         { id: 'afa', nombre: 'AFA', activa: true },

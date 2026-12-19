@@ -1,12 +1,12 @@
 {
-  "name": "Club · Familias",
-  "short_name": "Club",
+  "name": "San Martín · Familias",
+  "short_name": "San Martín",
   "description": "Comunicados, citaciones, partidos y fotos del club",
   "start_url": "./familias.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b0b0c",
-  "theme_color": "#c8102e",
+  "background_color": "#08080a",
+  "theme_color": "#d0021b",
   "icons": [
     {
       "src": "icon-192.png",
