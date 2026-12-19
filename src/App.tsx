@@ -21,6 +21,9 @@ import { Matriculados } from './pages/Matriculados'
 import { Exportar } from './pages/Exportar'
 import { Usuarios } from './pages/Usuarios'
 import { Ajustes } from './pages/Ajustes'
+import { Sueldos } from './pages/Sueldos'
+import { Finanzas } from './pages/Finanzas'
+import { Planificacion } from './pages/Planificacion'
 
 function Solo({ area, children }: { area: Area; children: ReactNode }) {
   const u = useUsuario()
@@ -57,6 +60,9 @@ export default function App() {
           <Route path="matriculados" element={<Solo area="matriculados"><Matriculados /></Solo>} />
           <Route path="exportar" element={<Solo area="exportar"><Exportar /></Solo>} />
           <Route path="usuarios" element={<Solo area="usuarios"><Usuarios /></Solo>} />
+          <Route path="sueldos" element={<Solo area="sueldos"><Sueldos /></Solo>} />
+          <Route path="finanzas" element={<Solo area="finanzas"><Finanzas /></Solo>} />
+          <Route path="planificacion" element={<Solo area="planificacion"><Planificacion /></Solo>} />
           <Route path="ajustes" element={<Solo area="ajustes"><Ajustes /></Solo>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

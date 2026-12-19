@@ -10,7 +10,10 @@ export function Exportar() {
   const opciones: { id: keyof typeof exportar; texto: string; desc: string }[] =
     u.rol === 'coordinacion'
       ? [
-          { id: 'todo', texto: 'Todo el club', desc: 'Un archivo con todas las hojas: jugadores, asistencia, cuotas, ropa, materiales, calendario, canchas y registro de cambios.' },
+          { id: 'todo', texto: 'Todo el club', desc: 'Un archivo con todas las hojas: jugadores, asistencia, cuotas, finanzas, sueldos, planificación, ropa, materiales, calendario, canchas y registro.' },
+          { id: 'finanzas', texto: 'Finanzas', desc: 'Gastos e ingresos cargados, y sueldos.' },
+          { id: 'sueldos', texto: 'Sueldos', desc: 'Personal, lo que cobra cada uno por mes y cada pago.' },
+          { id: 'planificacion', texto: 'Planificación', desc: 'Entrenamientos planificados con sus ejercicios.' },
           { id: 'jugadores', texto: 'Jugadores', desc: 'Fichas, categoría y equipos de cada jugador.' },
           { id: 'asistencia', texto: 'Asistencia', desc: 'Cada entrenamiento, jugador por jugador.' },
           { id: 'cuotas', texto: 'Cuotas', desc: 'Pagos por mes y deuda de cada jugador.' },
@@ -21,7 +24,9 @@ export function Exportar() {
           { id: 'matriculados', texto: 'Matriculados', desc: 'Cantidad por categoría.' },
         ]
       : [
-          { id: 'administracion', texto: 'Todo administración', desc: 'Cuotas, ropa y matriculados en un archivo.' },
+          { id: 'administracion', texto: 'Todo administración', desc: 'Cuotas, finanzas, sueldos, ropa y matriculados en un archivo.' },
+          { id: 'finanzas', texto: 'Finanzas', desc: 'Gastos e ingresos cargados, y sueldos.' },
+          { id: 'sueldos', texto: 'Sueldos', desc: 'Personal, lo que cobra cada uno por mes y cada pago.' },
           { id: 'cuotas', texto: 'Cuotas', desc: 'Pagos por mes y deuda de cada jugador.' },
           { id: 'ropa', texto: 'Ropa', desc: 'Catálogo con precios y estado por jugador.' },
           { id: 'matriculados', texto: 'Matriculados', desc: 'Cantidad por categoría.' },

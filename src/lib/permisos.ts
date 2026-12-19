@@ -3,11 +3,12 @@ import type { Rol, Usuario } from '../data/types'
 export type Area =
   | 'tablero' | 'plantel' | 'jugadores' | 'equipo' | 'calendario' | 'calendario-editar' | 'citaciones' | 'comunidad' | 'canchas'
   | 'materiales' | 'materiales-editar' | 'cuotas' | 'ropa' | 'matriculados' | 'exportar' | 'usuarios' | 'ajustes'
+  | 'sueldos' | 'finanzas' | 'planificacion'
 
 const PERMISOS: Record<Rol, Area[]> = {
-  coordinacion: ['tablero', 'plantel', 'jugadores', 'equipo', 'calendario', 'calendario-editar', 'citaciones', 'comunidad', 'canchas', 'materiales', 'materiales-editar', 'cuotas', 'ropa', 'matriculados', 'exportar', 'usuarios', 'ajustes'],
-  administracion: ['cuotas', 'ropa', 'matriculados', 'exportar'],
-  entrenador: ['equipo', 'calendario', 'citaciones', 'comunidad', 'canchas', 'materiales'],
+  coordinacion: ['tablero', 'plantel', 'jugadores', 'equipo', 'calendario', 'calendario-editar', 'citaciones', 'comunidad', 'canchas', 'materiales', 'materiales-editar', 'cuotas', 'ropa', 'matriculados', 'exportar', 'usuarios', 'ajustes', 'sueldos', 'finanzas', 'planificacion'],
+  administracion: ['cuotas', 'ropa', 'matriculados', 'exportar', 'sueldos', 'finanzas'],
+  entrenador: ['equipo', 'calendario', 'citaciones', 'comunidad', 'canchas', 'materiales', 'planificacion'],
 }
 
 export const puede = (u: Usuario | undefined, a: Area) => !!u && PERMISOS[u.rol].includes(a)
@@ -29,9 +30,12 @@ export const MENU: Record<Rol, { a: string; texto: string }[]> = {
     { a: '/jugadores', texto: 'Jugadores' },
     { a: '/calendario', texto: 'Calendario' },
     { a: '/citaciones', texto: 'Citaciones' },
+    { a: '/planificacion', texto: 'Planificación' },
     { a: '/comunidad', texto: 'Comunidad' },
     { a: '/canchas', texto: 'Canchas' },
     { a: '/materiales', texto: 'Materiales' },
+    { a: '/finanzas', texto: 'Finanzas' },
+    { a: '/sueldos', texto: 'Sueldos' },
     { a: '/cuotas', texto: 'Cuotas' },
     { a: '/ropa', texto: 'Ropa' },
     { a: '/matriculados', texto: 'Matriculados' },
@@ -41,6 +45,8 @@ export const MENU: Record<Rol, { a: string; texto: string }[]> = {
   ],
   administracion: [
     { a: '/', texto: 'Resumen' },
+    { a: '/finanzas', texto: 'Finanzas' },
+    { a: '/sueldos', texto: 'Sueldos' },
     { a: '/cuotas', texto: 'Cuotas' },
     { a: '/ropa', texto: 'Ropa' },
     { a: '/matriculados', texto: 'Matriculados' },
@@ -49,6 +55,7 @@ export const MENU: Record<Rol, { a: string; texto: string }[]> = {
   entrenador: [
     { a: '/', texto: 'Mis equipos' },
     { a: '/citaciones', texto: 'Citaciones' },
+    { a: '/planificacion', texto: 'Planificación' },
     { a: '/comunidad', texto: 'Comunidad' },
     { a: '/calendario', texto: 'Calendario' },
     { a: '/canchas', texto: 'Canchas' },

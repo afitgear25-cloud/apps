@@ -236,6 +236,54 @@ export interface Config {
   contacto?: Contacto
 }
 
+// ---------- Sueldos del personal ----------
+/** Profesores y demás personal que cobra (pueden tener o no usuario en la app). */
+export interface Personal {
+  id: string
+  nombre: string
+  puesto: string // "Entrenador Infantiles", "Preparador físico"…
+  telefono?: string
+  sueldo: number // monto mensual habitual
+  activo: boolean
+  notas?: string
+}
+export interface PagoSueldo { id: string; fecha: string; monto: number; medio: MedioPago; tipo: 'sueldo' | 'adelanto' | 'extra'; nota?: string; por: string }
+/** Lo que cobra una persona en un mes. id = `${mes}|${personalId}` */
+export interface Sueldo { id: string; personalId: string; mes: string; monto: number; pagos: PagoSueldo[]; nota?: string }
+
+// ---------- Gastos e ingresos ----------
+export type TipoMovimiento = 'gasto' | 'ingreso'
+export interface Movimiento {
+  id: string
+  tipo: TipoMovimiento
+  fecha: string // YYYY-MM-DD
+  monto: number
+  categoria: string // Arbitrajes, Micros, Sponsors…
+  concepto: string // de qué es
+  caja: string // de dónde sale (gasto) o adónde entra (ingreso): Caja del club, Banco, Mercado Pago…
+  quien: string // proveedor al que se le paga o quien pone la plata
+  medio: MedioPago
+  comprobante?: string // foto del ticket o factura
+  notas?: string
+  por: string
+}
+
+// ---------- Planificación de entrenamientos ----------
+export interface BloquePlan { id: string; nombre: string; minutos: number; descripcion: string }
+export interface Planificacion {
+  id: string
+  equipoId: string
+  fecha: string
+  hora: string
+  objetivo: string
+  bloques: BloquePlan[]
+  materiales: string
+  notas: string
+  realizado: boolean
+  evaluacion: string // cómo salió, qué ajustar
+  por: string
+}
+
 export interface DB {
   version: 1
   config: Config
@@ -256,5 +304,9 @@ export interface DB {
   comunicados: Comunicado[]
   banners: Banner[]
   codigos: Codigo[]
+  personal: Personal[]
+  sueldos: Sueldo[]
+  movimientos: Movimiento[]
+  planificaciones: Planificacion[]
   registro: Registro[]
 }

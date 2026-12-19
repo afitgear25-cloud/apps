@@ -40,7 +40,7 @@ export const rangoMeses = (desde: string, hasta: string) => {
   return out
 }
 
-export const pesos = (n: number) => '$ ' + n.toLocaleString('es-AR')
+export const pesos = (n: number) => '$\u00a0' + n.toLocaleString('es-AR')
 
 /** Hash simple (cyrb53). En modo local no hay seguridad real: evita guardar contraseñas en texto plano. */
 export const hashPass = (str: string, seed = 7) => {

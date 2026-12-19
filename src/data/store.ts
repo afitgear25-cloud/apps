@@ -20,13 +20,17 @@ function vacio(): DB {
     version: 1,
     config: { clubNombre: 'Club', temporada: new Date().getFullYear() },
     usuarios: [], divisiones: [], jugadores: [], asistencias: [], pagos: [], prendas: [], ropa: {},
-    materiales: [], prestamos: [], canchas: [], asignaciones: [], eventos: [], citaciones: [], respuestas: [], comunicados: [], banners: [], codigos: [], registro: [],
+    materiales: [], prestamos: [], canchas: [], asignaciones: [], eventos: [], citaciones: [], respuestas: [], comunicados: [], banners: [], codigos: [], personal: [], sueldos: [], movimientos: [], planificaciones: [], registro: [],
   }
 }
 
 /** Datos guardados con una versión anterior de la app: agrega las listas nuevas. */
 function completar(d: DB): DB {
   d.citaciones ??= []
+  d.personal ??= []
+  d.sueldos ??= []
+  d.movimientos ??= []
+  d.planificaciones ??= []
   d.respuestas ??= []
   d.comunicados ??= []
   d.banners ??= []

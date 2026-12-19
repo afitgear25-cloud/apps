@@ -41,7 +41,7 @@ export function Titulo({ children, extra, sub }: { children: ReactNode; extra?: 
 export function Dato({ valor, texto, rojo }: { valor: ReactNode; texto: string; rojo?: boolean }) {
   return (
     <Tarjeta className={rojo ? 'bg-gradient-to-br! from-rojo! to-rojo-osc! border-rojo! rayas-rojas' : ''}>
-      <div className="titular text-5xl num">{valor}</div>
+      <div className="titular num whitespace-nowrap text-[clamp(1.35rem,6.5vw,3rem)]">{valor}</div>
       <div className={`text-[11px] uppercase tracking-widest font-bold mt-1 ${rojo ? 'text-white/85' : 'text-tenue'}`}>{texto}</div>
     </Tarjeta>
   )
@@ -77,7 +77,7 @@ export function Chip({ children, tono = 'gris' }: { children: ReactNode; tono?: 
 export function Modal({ titulo, onClose, children }: { titulo: string; onClose: () => void; children: ReactNode }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
-      <div className="bg-panel border border-borde w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-panel border border-borde w-full sm:max-w-lg max-h-[92vh] overflow-y-auto overflow-x-hidden rounded-t-2xl sm:rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold">{titulo}</h2>
           <button onClick={onClose} className="text-tenue hover:text-white text-2xl leading-none px-2" aria-label="Cerrar">×</button>

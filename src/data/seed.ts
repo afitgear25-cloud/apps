@@ -201,6 +201,24 @@ export function crearSeed(): DB {
     ],
     banners: [],
     codigos: DIVISIONES_INICIALES.flatMap((d) => d.anios.map((a) => ({ id: `${d.id}-${a}`, equipoId: `${d.id}-${a}`, codigo: `${a}-${d.id.slice(0, 1).toUpperCase()}${String(a).slice(2)}DEMO` }))),
+    personal: [
+      { id: 'p-martin', nombre: 'Martín Gómez', puesto: 'Entrenador Infantiles', telefono: '11 5555-1234', sueldo: 180000, activo: true },
+      { id: 'p-laura', nombre: 'Laura Pérez', puesto: 'Entrenadora Preinfantiles', sueldo: 150000, activo: true },
+      { id: 'p-diego', nombre: 'Diego Sosa', puesto: 'Entrenador Juveniles', sueldo: 200000, activo: true },
+      { id: 'p-pf', nombre: 'Lucas Ferreyra', puesto: 'Preparador físico', sueldo: 120000, activo: true },
+    ],
+    sueldos: [
+      { id: `${isoFecha(hoyD).slice(0, 7)}|p-martin`, personalId: 'p-martin', mes: isoFecha(hoyD).slice(0, 7), monto: 180000, pagos: [{ id: uid(), fecha: isoFecha(hoyD), monto: 180000, medio: 'transferencia', tipo: 'sueldo', por: 'Administración' }] },
+      { id: `${isoFecha(hoyD).slice(0, 7)}|p-diego`, personalId: 'p-diego', mes: isoFecha(hoyD).slice(0, 7), monto: 200000, pagos: [{ id: uid(), fecha: isoFecha(hoyD), monto: 50000, medio: 'efectivo', tipo: 'adelanto', por: 'Administración' }] },
+    ],
+    movimientos: [
+      { id: uid(), tipo: 'gasto', fecha: isoFecha(hoyD), monto: 45000, categoria: 'Arbitrajes', concepto: 'Árbitros fecha 12 AFA', caja: 'Caja del club', quien: 'Liga', medio: 'efectivo', por: 'Administración' },
+      { id: uid(), tipo: 'gasto', fecha: isoFecha(hoyD), monto: 120000, categoria: 'Transporte', concepto: 'Micro a cancha de Sportivo Sur', caja: 'Banco', quien: 'Transportes El Rápido', medio: 'transferencia', por: 'Administración' },
+      { id: uid(), tipo: 'gasto', fecha: isoFecha(hoyD), monto: 38000, categoria: 'Materiales', concepto: '10 pelotas N°5', caja: 'Mercado Pago', quien: 'Deportes Centro', medio: 'transferencia', por: 'Coordinación' },
+      { id: uid(), tipo: 'ingreso', fecha: isoFecha(hoyD), monto: 250000, categoria: 'Sponsors', concepto: 'Sponsor camiseta (diciembre)', caja: 'Banco', quien: 'Ferretería San Martín', medio: 'transferencia', por: 'Administración' },
+      { id: uid(), tipo: 'ingreso', fecha: isoFecha(hoyD), monto: 84000, categoria: 'Micros', concepto: 'Cobro del micro a las familias', caja: 'Caja del club', quien: 'Familias Juveniles', medio: 'efectivo', por: 'Administración' },
+    ],
+    planificaciones: [],
     registro: [],
   }
 }

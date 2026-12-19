@@ -22,7 +22,7 @@ async function bajar(nombreArchivo: string, hojas: Hoja[]) {
     h.filas.forEach((f) => ws.addRow(f))
     const head = ws.getRow(1)
     head.font = { bold: true, color: { argb: 'FFFFFFFF' } }
-    head.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFC8102E' } }
+    head.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD6001C' } }
     ws.views = [{ state: 'frozen', ySplit: 1 }]
     ws.columns.forEach((c, i) => {
       const largo = Math.max(h.columnas[i]?.length ?? 8, ...h.filas.slice(0, 200).map((f) => String(f[i] ?? '').length))
@@ -158,7 +158,39 @@ export const hojaRegistro = (db: DB): Hoja => ({
   filas: db.registro.map((r) => [new Date(r.t).toLocaleString('es-AR'), r.usuario, r.accion]),
 })
 
+export function hojasSueldos(db: DB): Hoja[] {
+  const per = (id: string) => db.personal.find((p) => p.id === id)
+  return [
+    { nombre: 'Personal', columnas: ['Nombre', 'Puesto', 'Teléfono', 'Sueldo habitual', 'Activo', 'Notas'],
+      filas: db.personal.map((p) => [p.nombre, p.puesto, p.telefono ?? '', p.sueldo, p.activo ? 'Sí' : 'No', p.notas ?? '']) },
+    { nombre: 'Sueldos por mes', columnas: ['Mes', 'Persona', 'A cobrar', 'Pagado', 'Pendiente'],
+      filas: [...db.sueldos].sort((a, b) => b.mes.localeCompare(a.mes)).map((s) => { const pg = s.pagos.reduce((a, x) => a + x.monto, 0); return [s.mes, per(s.personalId)?.nombre ?? '', s.monto, pg, Math.max(0, s.monto - pg)] }) },
+    { nombre: 'Pagos de sueldos', columnas: ['Fecha', 'Mes', 'Persona', 'Tipo', 'Monto', 'Medio', 'Nota', 'Registró'],
+      filas: db.sueldos.flatMap((s) => s.pagos.map((x) => [x.fecha, s.mes, per(s.personalId)?.nombre ?? '', x.tipo, x.monto, x.medio, x.nota ?? '', x.por] as Celda[])).sort((a, b) => String(b[0]).localeCompare(String(a[0]))) },
+  ]
+}
+
+export const hojaMovimientos = (db: DB): Hoja => ({
+  nombre: 'Gastos e ingresos',
+  columnas: ['Fecha', 'Tipo', 'Categoría', 'Concepto', 'Caja / cuenta', 'Proveedor / quién', 'Medio', 'Monto', 'Comprobante', 'Notas', 'Cargó'],
+  filas: [...db.movimientos].sort((a, b) => b.fecha.localeCompare(a.fecha)).map((m) => [
+    m.fecha, m.tipo === 'gasto' ? 'Gasto' : 'Ingreso', m.categoria, m.concepto, m.caja, m.quien, m.medio, m.tipo === 'gasto' ? -m.monto : m.monto, m.comprobante ? 'Sí' : 'No', m.notas ?? '', m.por,
+  ]),
+})
+
+export const hojaPlanificacion = (db: DB): Hoja => ({
+  nombre: 'Planificación',
+  columnas: ['Fecha', 'Hora', 'Categoría', 'Objetivo', 'Minutos', 'Bloques', 'Materiales', 'Realizado', 'Evaluación', 'Planificó'],
+  filas: [...db.planificaciones].sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora)).map((p) => [
+    p.fecha, p.hora, nombreEquipo(db, p.equipoId), p.objetivo, p.bloques.reduce((a, b) => a + b.minutos, 0),
+    p.bloques.map((b) => `${b.nombre} (${b.minutos}')${b.descripcion ? `: ${b.descripcion}` : ''}`).join(' | '), p.materiales, p.realizado ? 'Sí' : 'No', p.evaluacion, p.por,
+  ]),
+})
+
 export const exportar = {
+  finanzas: (db: DB) => bajar('finanzas', [hojaMovimientos(db), ...hojasSueldos(db)]),
+  sueldos: (db: DB) => bajar('sueldos', hojasSueldos(db)),
+  planificacion: (db: DB) => bajar('planificacion', [hojaPlanificacion(db)]),
   jugadores: (db: DB) => bajar('jugadores', [hojaJugadores(db)]),
   asistencia: (db: DB, equipoId?: string) => bajar(equipoId ? `asistencia-${nombreEquipo(db, equipoId).replace(/\s+/g, '-')}` : 'asistencia', [hojaAsistencia(db, equipoId)]),
   cuotas: (db: DB) => bajar('cuotas', hojaCuotas(db)),
@@ -167,9 +199,9 @@ export const exportar = {
   calendario: (db: DB) => bajar('calendario', [hojaCalendario(db)]),
   canchas: (db: DB) => bajar('canchas', [hojaCanchas(db)]),
   matriculados: (db: DB) => bajar('matriculados', [hojaMatriculados(db)]),
-  administracion: (db: DB) => bajar('administracion', [...hojaCuotas(db), ...hojasRopa(db), hojaMatriculados(db)]),
+  administracion: (db: DB) => bajar('administracion', [...hojaCuotas(db), hojaMovimientos(db), ...hojasSueldos(db), ...hojasRopa(db), hojaMatriculados(db)]),
   todo: (db: DB) => bajar('club-completo', [
     hojaJugadores(db), hojaMatriculados(db), hojaAsistencia(db), ...hojaCuotas(db), ...hojasRopa(db),
-    ...hojasMateriales(db), hojaCalendario(db), hojaCanchas(db), hojaRegistro(db),
+    ...hojasMateriales(db), hojaCalendario(db), hojaCanchas(db), hojaMovimientos(db), ...hojasSueldos(db), hojaPlanificacion(db), hojaRegistro(db),
   ]),
 }
